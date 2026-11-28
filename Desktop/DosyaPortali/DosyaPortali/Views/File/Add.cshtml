@@ -1,0 +1,46 @@
+﻿@model FileModel
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><h3>Dosya Yükle</h3></div>
+            <div class="card-body">
+                <form asp-action="Add" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label asp-for="Title"></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span class="text-danger" asp-validation-for="Title"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Description"></label>
+                        <textarea asp-for="Description" rows="3" class="form-control"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="CategoryId"></label>
+                        <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-control">
+                            <option value="">-- Seçiniz --</option>
+                        </select>
+                        <span class="text-danger" asp-validation-for="CategoryId"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="UploadFile"></label>
+                        <input asp-for="UploadFile" type="file" class="form-control-file" />
+                        <span class="text-danger" asp-validation-for="UploadFile"></span>
+                    </div>
+                    <div class="mb-3">
+                        <input asp-for="IsActive" class="form-check-inline" />
+                        <label asp-for="IsActive"></label>
+                    </div>
+                    <div class="mb-3">
+                        <input type="submit" value="Yükle" class="btn btn-outline-primary" />
+                        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

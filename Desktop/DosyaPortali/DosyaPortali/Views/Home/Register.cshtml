@@ -1,0 +1,66 @@
+﻿namespace DosyaPortali.Views.Home
+{
+    public class Register
+    {
+    }
+}
+@{
+    Layout = null;
+}
+@model RegisterModel
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Yeni Kayıt</title>
+    <link href="~/sb-admin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css" />
+    <link href="https://fonts.googleapis.com/css?family=Nunito:200,300,400,600,700,800,900" rel="stylesheet" />
+    <link href="~/sb-admin/css/sb-admin-2.min.css" rel="stylesheet" />
+</head>
+<body class="bg-gradient-primary">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-xl-6 col-lg-7 col-md-9">
+                <div class="card o-hidden border-0 shadow-lg my-5">
+                    <div class="card-body p-5">
+                        <div class="text-center">
+                            <h1 class="h4 text-gray-900 mb-4">Yeni Kayıt</h1>
+                        </div>
+                        <form class="user" asp-action="Register" method="post">
+                            <div class="form-group">
+                                <input class="form-control form-control-user" asp-for="FullName" placeholder="Adı Soyadı" />
+                                <span class="text-danger small" asp-validation-for="FullName"></span>
+                            </div>
+                            <div class="form-group">
+                                <input class="form-control form-control-user" asp-for="Email" placeholder="E-posta" />
+                                <span class="text-danger small" asp-validation-for="Email"></span>
+                            </div>
+                            <div class="form-group">
+                                <input type="password" class="form-control form-control-user" asp-for="Password" placeholder="Parola" />
+                                <span class="text-danger small" asp-validation-for="Password"></span>
+                            </div>
+                            <div class="form-group">
+                                <input type="password" class="form-control form-control-user" asp-for="ConfirmPassword" placeholder="Parola Tekrar" />
+                                <span class="text-danger small" asp-validation-for="ConfirmPassword"></span>
+                            </div>
+                            <input type="submit" class="btn btn-primary btn-user btn-block" value="Kayıt Ol" />
+                        </form>
+                        <hr />
+                        <div class="text-center">
+                            <a class="small" asp-action="Login">Oturum Aç</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/sb-admin/vendor/jquery/jquery.min.js"></script>
+    <script src="~/sb-admin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/sb-admin/vendor/jquery-easing/jquery.easing.min.js"></script>
+    <script src="~/sb-admin/js/sb-admin-2.min.js"></script>
+    @await Component.InvokeAsync("Notyf")
+</body>
+</html>

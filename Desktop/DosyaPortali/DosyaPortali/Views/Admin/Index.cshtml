@@ -1,0 +1,33 @@
+﻿@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<h2>Yönetim Paneli</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <a asp-controller="File" asp-action="Index" class="h5 font-weight-bold text-primary text-uppercase">Dosyalar</a>
+                <div class="text-gray-800 mt-2">Dosya yükle, indir, düzenle ve sil.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <a asp-controller="Category" asp-action="Index" class="h5 font-weight-bold text-success text-uppercase">Kategoriler</a>
+                <div class="text-gray-800 mt-2">Kategori ekle, düzenle ve sil.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <a asp-controller="User" asp-action="Index" class="h5 font-weight-bold text-info text-uppercase">Kullanıcılar</a>
+                <div class="text-gray-800 mt-2">Kullanıcıları ve rollerini yönet.</div>
+            </div>
+        </div>
+    </div>
+</div>

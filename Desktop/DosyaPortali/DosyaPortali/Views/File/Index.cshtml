@@ -1,0 +1,119 @@
+﻿@{
+    ViewData["Title"] = "Dosyalar";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header"><h3>Dosyalar</h3></div>
+            <div class="card-body">
+                <a asp-action="Add" class="btn btn-outline-primary mb-3">Dosya Yükle</a>
+                <div id="resultMessage" class="alert d-none"></div>
+                <div class="table-responsive">
+                    <table class="table table-hover" id="tbFiles">
+                        <thead>
+                            <tr>
+                                <th>Başlık</th>
+                                <th>Kategori</th>
+                                <th>Dosya Adı</th>
+                                <th>Boyut</th>
+                                <th>Yükleyen</th>
+                                <th>Tarih</th>
+                                <th>Durumu</th>
+                                <th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer">Toplam Dosya Sayısı : <span id="fileCount">0</span></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            GetList();
+
+            function esc(text) {
+                return $("<div>").text(text == null ? "" : text).html();
+            }
+
+            function ShowMessage(message, status) {
+                $("#resultMessage")
+                    .attr("class", "alert " + (status ? "alert-success" : "alert-danger"))
+                    .text(message);
+                setTimeout(function () {
+                    $("#resultMessage").attr("class", "alert d-none");
+                }, 4000);
+            }
+
+            function GetList() {
+                $.ajax({
+                    url: "/File/List",
+                    method: "Get",
+                    success: function (data) {
+                        DataToTable(data);
+                    },
+                    error: function () {
+                        ShowMessage("Dosya listesi alınamadı.", false);
+                    }
+                });
+            }
+
+            function DataToTable(data) {
+                $("#tbFiles tbody").empty();
+                $("#fileCount").text(data.length);
+                var rows = "";
+
+                $.each(data, function (i, item) {
+                    rows += "<tr>";
+                    rows += "<td>" + esc(item.title) + "</td>";
+                    rows += "<td>" + esc(item.categoryName) + "</td>";
+                    rows += "<td>" + esc(item.originalName) + "</td>";
+                    rows += "<td>" + (item.sizeBytes / 1024).toFixed(1) + " KB</td>";
+                    rows += "<td>" + esc(item.uploadedBy) + "</td>";
+                    rows += "<td>" + new Date(item.created).toLocaleString("tr-TR") + "</td>";
+
+                    if (item.isActive) {
+                        rows += '<td><span class="badge bg-success text-white">Aktif</span></td>';
+                    } else {
+                        rows += '<td><span class="badge bg-danger text-white">Pasif</span></td>';
+                    }
+
+                    rows += '<td>';
+                    rows += '<a class="btn btn-outline-success btn-sm mr-1" href="/File/Download/' + item.id + '">İndir</a>';
+                    rows += '<a class="btn btn-outline-primary btn-sm mr-1" href="/File/Update/' + item.id + '">Düzenle</a>';
+                    rows += '<button class="btn btn-outline-danger btn-sm btnDelete" data-id="' + item.id + '">Sil</button>';
+                    rows += '</td>';
+                    rows += "</tr>";
+                });
+
+                $("#tbFiles tbody").append(rows);
+            }
+
+            $(document).on("click", ".btnDelete", function () {
+                if (!confirm("Dosya silinsin mi?")) {
+                    return;
+                }
+
+                var id = $(this).attr("data-id");
+
+                $.ajax({
+                    url: "/File/Delete",
+                    method: "Post",
+                    data: { id: id },
+                    success: function (d) {
+                        ShowMessage(d.message, d.status);
+                        GetList();
+                    },
+                    error: function () {
+                        ShowMessage("Silme işlemi başarısız.", false);
+                    }
+                });
+            });
+        });
+    </script>
+}
