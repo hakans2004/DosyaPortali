@@ -3,7 +3,6 @@ using AspNetCoreHero.ToastNotification;
 using AspNetCoreHero.ToastNotification.Extensions;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,11 +12,31 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped(typeof(GenericRepository<>));
 builder.Services.AddScoped<CategoryRepository>();
 builder.Services.AddScoped<FileRepository>();
-builder.Services.AddScoped<UserRepository>();
 
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
     opt.UseSqlServer(builder.Configuration.GetConnectionString("sqlCon"));
+});
+
+builder.Services.AddIdentity<AppUser, AppRole>(opt =>
+{
+    opt.User.RequireUniqueEmail = true;
+    opt.Password.RequiredLength = 6;
+    opt.Password.RequireDigit = false;
+    opt.Password.RequireLowercase = false;
+    opt.Password.RequireUppercase = false;
+    opt.Password.RequireNonAlphanumeric = false;
+})
+.AddEntityFrameworkStores<AppDbContext>();
+
+builder.Services.ConfigureApplicationCookie(opt =>
+{
+    opt.Cookie.Name = "DosyaPortaliAuth";
+    opt.ExpireTimeSpan = TimeSpan.FromDays(3);
+    opt.LoginPath = "/Home/Login";
+    opt.LogoutPath = "/Home/Logout";
+    opt.AccessDeniedPath = "/Home/AccessDenied";
+    opt.SlidingExpiration = false;
 });
 
 builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
@@ -28,17 +47,6 @@ builder.Services.AddNotyf(config =>
     config.IsDismissable = true;
     config.Position = NotyfPosition.BottomRight;
 });
-
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(opt =>
-    {
-        opt.Cookie.Name = "DosyaPortaliAuth";
-        opt.ExpireTimeSpan = TimeSpan.FromDays(3);
-        opt.LoginPath = "/Home/Login";
-        opt.LogoutPath = "/Home/Logout";
-        opt.AccessDeniedPath = "/Home/AccessDenied";
-        opt.SlidingExpiration = false;
-    });
 
 var app = builder.Build();
 

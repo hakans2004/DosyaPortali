@@ -1,24 +1,21 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace DosyaPortali.Models
 {
-    public class AppDbContext : DbContext
+    public class AppDbContext : IdentityDbContext<AppUser, AppRole, int>
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
         }
 
-        public DbSet<AppUser> AppUsers => Set<AppUser>();
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<FileItem> FileItems => Set<FileItem>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
-
-            modelBuilder.Entity<AppUser>()
-                .HasIndex(u => u.Email)
-                .IsUnique();
 
             modelBuilder.Entity<FileItem>()
                 .HasOne(f => f.Category)
@@ -32,14 +29,27 @@ namespace DosyaPortali.Models
                 .HasForeignKey(f => f.AppUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<AppRole>().HasData(
+                new AppRole { Id = 1, Name = "Admin", NormalizedName = "ADMIN", ConcurrencyStamp = "rol-admin" },
+                new AppRole { Id = 2, Name = "User", NormalizedName = "USER", ConcurrencyStamp = "rol-user" }
+            );
+
             modelBuilder.Entity<AppUser>().HasData(new AppUser
             {
                 Id = 1,
                 FullName = "Sistem Yöneticisi",
+                UserName = "admin@portal.com",
+                NormalizedUserName = "ADMIN@PORTAL.COM",
                 Email = "admin@portal.com",
-                PasswordHash = AppUser.HashPassword("Admin123!"),
-                Role = "Admin"
+                NormalizedEmail = "ADMIN@PORTAL.COM",
+                PasswordHash = "AQAAAAIAAYagAAAAEFXIZNXY+8ruio4SyGoyBtnWFbtvm95FPj4OQbxiRjTrOr9W5b/SiPD+5Tc8gdUQTg==",
+                SecurityStamp = "admin-guvenlik",
+                ConcurrencyStamp = "admin-surum"
             });
+
+            modelBuilder.Entity<IdentityUserRole<int>>().HasData(
+                new IdentityUserRole<int> { UserId = 1, RoleId = 1 }
+            );
 
             modelBuilder.Entity<Category>().HasData(
                 new Category { Id = 1, Name = "Belgeler", IsActive = true, Created = new DateTime(2026, 11, 1), Updated = new DateTime(2026, 11, 1) },
