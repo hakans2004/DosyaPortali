@@ -1,0 +1,26 @@
+@model ProfileModel
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Profilim";
+}
+
+<div class="card col-md-6 mx-auto p-0 shadow-sm">
+    <div class="card-header"><h1 class="h4 mb-0">Profilim</h1></div>
+    <div class="card-body">
+        <form asp-action="Index" method="post">
+            <div class="form-group">
+                <label asp-for="FullName"></label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="form-control" readonly />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <input type="submit" value="Kaydet" class="btn btn-primary" />
+            <a asp-action="Password" class="btn btn-outline-secondary">Parola Değiştir</a>
+        </form>
+    </div>
+</div>

@@ -11,96 +11,179 @@ GO
 BEGIN TRANSACTION;
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261120155333_InitialCreate')
-BEGIN
-    CREATE TABLE [AppUsers] (
-        [Id] int NOT NULL IDENTITY,
-        [FullName] nvarchar(max) NOT NULL,
-        [Email] nvarchar(450) NOT NULL,
-        [PasswordHash] nvarchar(max) NOT NULL,
-        [Role] nvarchar(max) NOT NULL,
-        CONSTRAINT [PK_AppUsers] PRIMARY KEY ([Id])
-    );
-END;
+CREATE TABLE [AspNetRoles] (
+    [Id] int NOT NULL IDENTITY,
+    [Name] nvarchar(256) NULL,
+    [NormalizedName] nvarchar(256) NULL,
+    [ConcurrencyStamp] nvarchar(max) NULL,
+    CONSTRAINT [PK_AspNetRoles] PRIMARY KEY ([Id])
+);
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261120155333_InitialCreate')
-BEGIN
-    CREATE TABLE [Categories] (
-        [Id] int NOT NULL IDENTITY,
-        [Name] nvarchar(max) NOT NULL,
-        CONSTRAINT [PK_Categories] PRIMARY KEY ([Id])
-    );
-END;
+CREATE TABLE [AspNetUsers] (
+    [Id] int NOT NULL IDENTITY,
+    [FullName] nvarchar(max) NOT NULL,
+    [PhotoUrl] nvarchar(max) NULL,
+    [UserName] nvarchar(256) NULL,
+    [NormalizedUserName] nvarchar(256) NULL,
+    [Email] nvarchar(256) NULL,
+    [NormalizedEmail] nvarchar(256) NULL,
+    [EmailConfirmed] bit NOT NULL,
+    [PasswordHash] nvarchar(max) NULL,
+    [SecurityStamp] nvarchar(max) NULL,
+    [ConcurrencyStamp] nvarchar(max) NULL,
+    [PhoneNumber] nvarchar(max) NULL,
+    [PhoneNumberConfirmed] bit NOT NULL,
+    [TwoFactorEnabled] bit NOT NULL,
+    [LockoutEnd] datetimeoffset NULL,
+    [LockoutEnabled] bit NOT NULL,
+    [AccessFailedCount] int NOT NULL,
+    CONSTRAINT [PK_AspNetUsers] PRIMARY KEY ([Id])
+);
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261120155333_InitialCreate')
-BEGIN
-    CREATE TABLE [FileItems] (
-        [Id] int NOT NULL IDENTITY,
-        [Title] nvarchar(max) NOT NULL,
-        [Description] nvarchar(max) NULL,
-        [StoredFileName] nvarchar(max) NOT NULL,
-        [OriginalName] nvarchar(max) NOT NULL,
-        [ContentType] nvarchar(max) NOT NULL,
-        [SizeBytes] bigint NOT NULL,
-        [UploadDate] datetime2 NOT NULL,
-        [CategoryId] int NOT NULL,
-        [AppUserId] int NOT NULL,
-        CONSTRAINT [PK_FileItems] PRIMARY KEY ([Id]),
-        CONSTRAINT [FK_FileItems_AppUsers_AppUserId] FOREIGN KEY ([AppUserId]) REFERENCES [AppUsers] ([Id]) ON DELETE NO ACTION,
-        CONSTRAINT [FK_FileItems_Categories_CategoryId] FOREIGN KEY ([CategoryId]) REFERENCES [Categories] ([Id]) ON DELETE NO ACTION
-    );
-END;
+CREATE TABLE [Categories] (
+    [Id] int NOT NULL IDENTITY,
+    [Name] nvarchar(max) NOT NULL,
+    [IsActive] bit NOT NULL,
+    [Created] datetime2 NOT NULL,
+    [Updated] datetime2 NOT NULL,
+    CONSTRAINT [PK_Categories] PRIMARY KEY ([Id])
+);
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261120155333_InitialCreate')
-BEGIN
-    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Email', N'FullName', N'PasswordHash', N'Role') AND [object_id] = OBJECT_ID(N'[AppUsers]'))
-        SET IDENTITY_INSERT [AppUsers] ON;
-    EXEC(N'INSERT INTO [AppUsers] ([Id], [Email], [FullName], [PasswordHash], [Role])
-    VALUES (1, N''admin@portal.com'', N''Sistem Yöneticisi'', N''PrP+ZrMeO00Q+nC1ytSccRIpSvauTkdqHEBRVdRaoSE='', N''Admin'')');
-    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Email', N'FullName', N'PasswordHash', N'Role') AND [object_id] = OBJECT_ID(N'[AppUsers]'))
-        SET IDENTITY_INSERT [AppUsers] OFF;
-END;
+CREATE TABLE [AspNetRoleClaims] (
+    [Id] int NOT NULL IDENTITY,
+    [RoleId] int NOT NULL,
+    [ClaimType] nvarchar(max) NULL,
+    [ClaimValue] nvarchar(max) NULL,
+    CONSTRAINT [PK_AspNetRoleClaims] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_AspNetRoleClaims_AspNetRoles_RoleId] FOREIGN KEY ([RoleId]) REFERENCES [AspNetRoles] ([Id]) ON DELETE CASCADE
+);
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261120155333_InitialCreate')
-BEGIN
-    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Name') AND [object_id] = OBJECT_ID(N'[Categories]'))
-        SET IDENTITY_INSERT [Categories] ON;
-    EXEC(N'INSERT INTO [Categories] ([Id], [Name])
-    VALUES (1, N''Belgeler''),
-    (2, N''Resimler''),
-    (3, N''Videolar'')');
-    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Name') AND [object_id] = OBJECT_ID(N'[Categories]'))
-        SET IDENTITY_INSERT [Categories] OFF;
-END;
+CREATE TABLE [AspNetUserClaims] (
+    [Id] int NOT NULL IDENTITY,
+    [UserId] int NOT NULL,
+    [ClaimType] nvarchar(max) NULL,
+    [ClaimValue] nvarchar(max) NULL,
+    CONSTRAINT [PK_AspNetUserClaims] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_AspNetUserClaims_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE CASCADE
+);
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261120155333_InitialCreate')
-BEGIN
-    CREATE UNIQUE INDEX [IX_AppUsers_Email] ON [AppUsers] ([Email]);
-END;
+CREATE TABLE [AspNetUserLogins] (
+    [LoginProvider] nvarchar(450) NOT NULL,
+    [ProviderKey] nvarchar(450) NOT NULL,
+    [ProviderDisplayName] nvarchar(max) NULL,
+    [UserId] int NOT NULL,
+    CONSTRAINT [PK_AspNetUserLogins] PRIMARY KEY ([LoginProvider], [ProviderKey]),
+    CONSTRAINT [FK_AspNetUserLogins_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE CASCADE
+);
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261120155333_InitialCreate')
-BEGIN
-    CREATE INDEX [IX_FileItems_AppUserId] ON [FileItems] ([AppUserId]);
-END;
+CREATE TABLE [AspNetUserRoles] (
+    [UserId] int NOT NULL,
+    [RoleId] int NOT NULL,
+    CONSTRAINT [PK_AspNetUserRoles] PRIMARY KEY ([UserId], [RoleId]),
+    CONSTRAINT [FK_AspNetUserRoles_AspNetRoles_RoleId] FOREIGN KEY ([RoleId]) REFERENCES [AspNetRoles] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_AspNetUserRoles_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE CASCADE
+);
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261120155333_InitialCreate')
-BEGIN
-    CREATE INDEX [IX_FileItems_CategoryId] ON [FileItems] ([CategoryId]);
-END;
+CREATE TABLE [AspNetUserTokens] (
+    [UserId] int NOT NULL,
+    [LoginProvider] nvarchar(450) NOT NULL,
+    [Name] nvarchar(450) NOT NULL,
+    [Value] nvarchar(max) NULL,
+    CONSTRAINT [PK_AspNetUserTokens] PRIMARY KEY ([UserId], [LoginProvider], [Name]),
+    CONSTRAINT [FK_AspNetUserTokens_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE CASCADE
+);
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261120155333_InitialCreate')
-BEGIN
-    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261120155333_InitialCreate', N'7.0.20');
-END;
+CREATE TABLE [FileItems] (
+    [Id] int NOT NULL IDENTITY,
+    [Title] nvarchar(max) NOT NULL,
+    [Description] nvarchar(max) NULL,
+    [StoredFileName] nvarchar(max) NOT NULL,
+    [OriginalName] nvarchar(max) NOT NULL,
+    [ContentType] nvarchar(max) NOT NULL,
+    [SizeBytes] bigint NOT NULL,
+    [CategoryId] int NOT NULL,
+    [AppUserId] int NOT NULL,
+    [IsActive] bit NOT NULL,
+    [Created] datetime2 NOT NULL,
+    [Updated] datetime2 NOT NULL,
+    CONSTRAINT [PK_FileItems] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_FileItems_AspNetUsers_AppUserId] FOREIGN KEY ([AppUserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_FileItems_Categories_CategoryId] FOREIGN KEY ([CategoryId]) REFERENCES [Categories] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'ConcurrencyStamp', N'Name', N'NormalizedName') AND [object_id] = OBJECT_ID(N'[AspNetRoles]'))
+    SET IDENTITY_INSERT [AspNetRoles] ON;
+INSERT INTO [AspNetRoles] ([Id], [ConcurrencyStamp], [Name], [NormalizedName])
+VALUES (1, N'rol-admin', N'Admin', N'ADMIN'),
+(2, N'rol-user', N'User', N'USER');
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'ConcurrencyStamp', N'Name', N'NormalizedName') AND [object_id] = OBJECT_ID(N'[AspNetRoles]'))
+    SET IDENTITY_INSERT [AspNetRoles] OFF;
+GO
+
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'AccessFailedCount', N'ConcurrencyStamp', N'Email', N'EmailConfirmed', N'FullName', N'LockoutEnabled', N'LockoutEnd', N'NormalizedEmail', N'NormalizedUserName', N'PasswordHash', N'PhoneNumber', N'PhoneNumberConfirmed', N'PhotoUrl', N'SecurityStamp', N'TwoFactorEnabled', N'UserName') AND [object_id] = OBJECT_ID(N'[AspNetUsers]'))
+    SET IDENTITY_INSERT [AspNetUsers] ON;
+INSERT INTO [AspNetUsers] ([Id], [AccessFailedCount], [ConcurrencyStamp], [Email], [EmailConfirmed], [FullName], [LockoutEnabled], [LockoutEnd], [NormalizedEmail], [NormalizedUserName], [PasswordHash], [PhoneNumber], [PhoneNumberConfirmed], [PhotoUrl], [SecurityStamp], [TwoFactorEnabled], [UserName])
+VALUES (1, 0, N'admin-surum', N'admin@portal.com', CAST(0 AS bit), N'Sistem Yöneticisi', CAST(0 AS bit), NULL, N'ADMIN@PORTAL.COM', N'ADMIN@PORTAL.COM', N'AQAAAAIAAYagAAAAEFXIZNXY+8ruio4SyGoyBtnWFbtvm95FPj4OQbxiRjTrOr9W5b/SiPD+5Tc8gdUQTg==', NULL, CAST(0 AS bit), NULL, N'admin-guvenlik', CAST(0 AS bit), N'admin@portal.com');
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'AccessFailedCount', N'ConcurrencyStamp', N'Email', N'EmailConfirmed', N'FullName', N'LockoutEnabled', N'LockoutEnd', N'NormalizedEmail', N'NormalizedUserName', N'PasswordHash', N'PhoneNumber', N'PhoneNumberConfirmed', N'PhotoUrl', N'SecurityStamp', N'TwoFactorEnabled', N'UserName') AND [object_id] = OBJECT_ID(N'[AspNetUsers]'))
+    SET IDENTITY_INSERT [AspNetUsers] OFF;
+GO
+
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Created', N'IsActive', N'Name', N'Updated') AND [object_id] = OBJECT_ID(N'[Categories]'))
+    SET IDENTITY_INSERT [Categories] ON;
+INSERT INTO [Categories] ([Id], [Created], [IsActive], [Name], [Updated])
+VALUES (1, '2026-11-01T00:00:00.0000000', CAST(1 AS bit), N'Belgeler', '2026-11-01T00:00:00.0000000'),
+(2, '2026-11-01T00:00:00.0000000', CAST(1 AS bit), N'Resimler', '2026-11-01T00:00:00.0000000'),
+(3, '2026-11-01T00:00:00.0000000', CAST(1 AS bit), N'Videolar', '2026-11-01T00:00:00.0000000');
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Created', N'IsActive', N'Name', N'Updated') AND [object_id] = OBJECT_ID(N'[Categories]'))
+    SET IDENTITY_INSERT [Categories] OFF;
+GO
+
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'RoleId', N'UserId') AND [object_id] = OBJECT_ID(N'[AspNetUserRoles]'))
+    SET IDENTITY_INSERT [AspNetUserRoles] ON;
+INSERT INTO [AspNetUserRoles] ([RoleId], [UserId])
+VALUES (1, 1);
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'RoleId', N'UserId') AND [object_id] = OBJECT_ID(N'[AspNetUserRoles]'))
+    SET IDENTITY_INSERT [AspNetUserRoles] OFF;
+GO
+
+CREATE INDEX [IX_AspNetRoleClaims_RoleId] ON [AspNetRoleClaims] ([RoleId]);
+GO
+
+CREATE UNIQUE INDEX [RoleNameIndex] ON [AspNetRoles] ([NormalizedName]) WHERE [NormalizedName] IS NOT NULL;
+GO
+
+CREATE INDEX [IX_AspNetUserClaims_UserId] ON [AspNetUserClaims] ([UserId]);
+GO
+
+CREATE INDEX [IX_AspNetUserLogins_UserId] ON [AspNetUserLogins] ([UserId]);
+GO
+
+CREATE INDEX [IX_AspNetUserRoles_RoleId] ON [AspNetUserRoles] ([RoleId]);
+GO
+
+CREATE INDEX [EmailIndex] ON [AspNetUsers] ([NormalizedEmail]);
+GO
+
+CREATE UNIQUE INDEX [UserNameIndex] ON [AspNetUsers] ([NormalizedUserName]) WHERE [NormalizedUserName] IS NOT NULL;
+GO
+
+CREATE INDEX [IX_FileItems_AppUserId] ON [FileItems] ([AppUserId]);
+GO
+
+CREATE INDEX [IX_FileItems_CategoryId] ON [FileItems] ([CategoryId]);
+GO
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261213121448_IdentityKurulum', N'7.0.20');
 GO
 
 COMMIT;
@@ -109,137 +192,24 @@ GO
 BEGIN TRANSACTION;
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261121154144_mig1')
-BEGIN
-    DECLARE @var0 sysname;
-    SELECT @var0 = [d].[name]
-    FROM [sys].[default_constraints] [d]
-    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AppUsers]') AND [c].[name] = N'Role');
-    IF @var0 IS NOT NULL EXEC(N'ALTER TABLE [AppUsers] DROP CONSTRAINT [' + @var0 + '];');
-    ALTER TABLE [AppUsers] DROP COLUMN [Role];
-END;
+CREATE TABLE [UserFiles] (
+    [Id] int NOT NULL IDENTITY,
+    [FileItemId] int NOT NULL,
+    [AppUserId] int NOT NULL,
+    CONSTRAINT [PK_UserFiles] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_UserFiles_AspNetUsers_AppUserId] FOREIGN KEY ([AppUserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_UserFiles_FileItems_FileItemId] FOREIGN KEY ([FileItemId]) REFERENCES [FileItems] ([Id]) ON DELETE CASCADE
+);
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261121154144_mig1')
-BEGIN
-    DROP INDEX [IX_AppUsers_Email] ON [AppUsers];
-    DECLARE @var1 sysname;
-    SELECT @var1 = [d].[name]
-    FROM [sys].[default_constraints] [d]
-    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AppUsers]') AND [c].[name] = N'Email');
-    IF @var1 IS NOT NULL EXEC(N'ALTER TABLE [AppUsers] DROP CONSTRAINT [' + @var1 + '];');
-    ALTER TABLE [AppUsers] ALTER COLUMN [Email] nvarchar(100) NOT NULL;
-    CREATE UNIQUE INDEX [IX_AppUsers_Email] ON [AppUsers] ([Email]);
-END;
+CREATE INDEX [IX_UserFiles_AppUserId] ON [UserFiles] ([AppUserId]);
 GO
 
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261121154144_mig1')
-BEGIN
-    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261121154144_mig1', N'7.0.20');
-END;
+CREATE UNIQUE INDEX [IX_UserFiles_FileItemId_AppUserId] ON [UserFiles] ([FileItemId], [AppUserId]);
 GO
 
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261121164952_mig2')
-BEGIN
-    ALTER TABLE [AppUsers] ADD [Role] nvarchar(max) NOT NULL DEFAULT N'';
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261121164952_mig2')
-BEGIN
-    EXEC(N'UPDATE [AppUsers] SET [Role] = N''Admin''
-    WHERE [Id] = 1;
-    SELECT @@ROWCOUNT');
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261121164952_mig2')
-BEGIN
-    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261121164952_mig2', N'7.0.20');
-END;
-GO
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261128162325_mig3')
-BEGIN
-    EXEC sp_rename N'[FileItems].[UploadDate]', N'Updated', N'COLUMN';
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261128162325_mig3')
-BEGIN
-    ALTER TABLE [FileItems] ADD [Created] datetime2 NOT NULL DEFAULT '0001-01-01T00:00:00.0000000';
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261128162325_mig3')
-BEGIN
-    ALTER TABLE [FileItems] ADD [IsActive] bit NOT NULL DEFAULT CAST(0 AS bit);
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261128162325_mig3')
-BEGIN
-    ALTER TABLE [Categories] ADD [Created] datetime2 NOT NULL DEFAULT '0001-01-01T00:00:00.0000000';
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261128162325_mig3')
-BEGIN
-    ALTER TABLE [Categories] ADD [IsActive] bit NOT NULL DEFAULT CAST(0 AS bit);
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261128162325_mig3')
-BEGIN
-    ALTER TABLE [Categories] ADD [Updated] datetime2 NOT NULL DEFAULT '0001-01-01T00:00:00.0000000';
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261128162325_mig3')
-BEGIN
-    EXEC(N'UPDATE [Categories] SET [Created] = ''2026-11-01T00:00:00.0000000'', [IsActive] = CAST(1 AS bit), [Updated] = ''2026-11-01T00:00:00.0000000''
-    WHERE [Id] = 1;
-    SELECT @@ROWCOUNT');
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261128162325_mig3')
-BEGIN
-    EXEC(N'UPDATE [Categories] SET [Created] = ''2026-11-01T00:00:00.0000000'', [IsActive] = CAST(1 AS bit), [Updated] = ''2026-11-01T00:00:00.0000000''
-    WHERE [Id] = 2;
-    SELECT @@ROWCOUNT');
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261128162325_mig3')
-BEGIN
-    EXEC(N'UPDATE [Categories] SET [Created] = ''2026-11-01T00:00:00.0000000'', [IsActive] = CAST(1 AS bit), [Updated] = ''2026-11-01T00:00:00.0000000''
-    WHERE [Id] = 3;
-    SELECT @@ROWCOUNT');
-END;
-GO
-
-IF NOT EXISTS(SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261128162325_mig3')
-BEGIN
-    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261128162325_mig3', N'7.0.20');
-END;
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261213124618_UserFile', N'7.0.20');
 GO
 
 COMMIT;
