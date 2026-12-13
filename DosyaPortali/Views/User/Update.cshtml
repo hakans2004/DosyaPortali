@@ -1,4 +1,4 @@
-﻿@model UserModel
+@model UserModel
 
 <div class="row">
     <div class="col-md-5">
@@ -16,13 +16,6 @@
                         <label asp-for="Email"></label>
                         <input asp-for="Email" class="form-control" />
                         <span class="text-danger" asp-validation-for="Email"></span>
-                    </div>
-                    <div class="mb-3">
-                        <label asp-for="Role"></label>
-                        <select asp-for="Role" class="form-control">
-                            <option value="Admin">Admin</option>
-                            <option value="User">User</option>
-                        </select>
                     </div>
                     <div class="mb-3">
                         <input type="submit" value="Kaydet" class="btn btn-outline-primary" />

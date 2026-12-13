@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace DosyaPortali.ViewModels
 {
@@ -14,8 +14,6 @@ namespace DosyaPortali.ViewModels
         [Required(ErrorMessage = "E-posta giriniz!")]
         public string Email { get; set; } = string.Empty;
 
-        [Display(Name = "Rol")]
-        [Required(ErrorMessage = "Rol seçiniz!")]
-        public string Role { get; set; } = string.Empty;
+        public List<string> Roles { get; set; } = new();
     }
 }

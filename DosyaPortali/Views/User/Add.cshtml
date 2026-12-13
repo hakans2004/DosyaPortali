@@ -1,0 +1,39 @@
+@model RegisterModel
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header"><h3>Kullanıcı Ekle</h3></div>
+            <div class="card-body">
+                <form asp-action="Add" method="post">
+                    <div class="mb-3">
+                        <label>Ad Soyad</label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span class="text-danger" asp-validation-for="FullName"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label>E-posta</label>
+                        <input asp-for="Email" class="form-control" />
+                        <span class="text-danger" asp-validation-for="Email"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label>Parola</label>
+                        <input asp-for="Password" type="password" class="form-control" />
+                        <span class="text-danger" asp-validation-for="Password"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label>Parola Tekrar</label>
+                        <input asp-for="ConfirmPassword" type="password" class="form-control" />
+                        <span class="text-danger" asp-validation-for="ConfirmPassword"></span>
+                    </div>
+                    <input type="submit" value="Kaydet" class="btn btn-outline-primary" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

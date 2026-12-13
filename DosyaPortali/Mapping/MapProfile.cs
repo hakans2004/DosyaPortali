@@ -12,6 +12,8 @@ namespace DosyaPortali.Mapping
 
             CreateMap<AppUser, UserModel>();
 
+            CreateMap<AppRole, RoleModel>();
+
             CreateMap<FileItem, FileModel>()
                 .ForMember(d => d.CategoryName, o => o.MapFrom(s => s.Category.Name))
                 .ForMember(d => d.UploadedBy, o => o.MapFrom(s => s.AppUser.FullName));

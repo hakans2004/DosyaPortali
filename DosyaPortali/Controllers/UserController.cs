@@ -1,4 +1,4 @@
-﻿using AspNetCoreHero.ToastNotification.Abstractions;
+using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
@@ -14,13 +14,15 @@ namespace DosyaPortali.Controllers
     public class UserController : Controller
     {
         private readonly UserManager<AppUser> _userManager;
+        private readonly RoleManager<AppRole> _roleManager;
         private readonly FileRepository _fileRepository;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
 
-        public UserController(UserManager<AppUser> userManager, FileRepository fileRepository, IMapper mapper, INotyfService notyf)
+        public UserController(UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, FileRepository fileRepository, IMapper mapper, INotyfService notyf)
         {
             _userManager = userManager;
+            _roleManager = roleManager;
             _fileRepository = fileRepository;
             _mapper = mapper;
             _notyf = notyf;
@@ -37,6 +39,93 @@ namespace DosyaPortali.Controllers
             }
 
             return View(userModels);
+        }
+
+        public ActionResult Add()
+        {
+            return View(new RegisterModel());
+        }
+
+        [HttpPost]
+        public async Task<ActionResult> Add(RegisterModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            if (await _userManager.FindByEmailAsync(model.Email) != null)
+            {
+                _notyf.Error("Girilen e-posta adresi kayıtlıdır!");
+                return View(model);
+            }
+
+            var user = new AppUser
+            {
+                FullName = model.FullName,
+                UserName = model.Email,
+                Email = model.Email
+            };
+
+            var result = await _userManager.CreateAsync(user, model.Password);
+
+            if (!result.Succeeded)
+            {
+                _notyf.Error("Kullanıcı eklenemedi!");
+                return View(model);
+            }
+
+            await _userManager.AddToRoleAsync(user, "User");
+            _notyf.Success("Kullanıcı eklendi.");
+
+            return RedirectToAction("Index");
+        }
+
+        public async Task<ActionResult> Roles(int id)
+        {
+            var user = await _userManager.FindByIdAsync(id.ToString());
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            var roles = await _roleManager.Roles.ToListAsync();
+            var userRoles = await _userManager.GetRolesAsync(user);
+
+            var model = new UserRoleModel
+            {
+                UserId = user.Id,
+                FullName = user.FullName,
+                AllRoles = roles.Select(r => r.Name!).ToList(),
+                SelectedRoles = userRoles.ToList()
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult> Roles(UserRoleModel model)
+        {
+            var user = await _userManager.FindByIdAsync(model.UserId.ToString());
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            if (!model.SelectedRoles.Contains("Admin") && await IsLastAdminAsync(user))
+            {
+                _notyf.Error("Sistemde en az bir adet yönetici üye olması gerekir!");
+                return RedirectToAction("Index");
+            }
+
+            var userRoles = await _userManager.GetRolesAsync(user);
+            await _userManager.RemoveFromRolesAsync(user, userRoles);
+            await _userManager.AddToRolesAsync(user, model.SelectedRoles);
+            _notyf.Success("Kullanıcı rolleri güncellendi.");
+
+            return RedirectToAction("Index");
         }
 
         public async Task<ActionResult> Update(int id)
@@ -74,12 +163,6 @@ namespace DosyaPortali.Controllers
                 return View(model);
             }
 
-            if (model.Role != "Admin" && await IsLastAdminAsync(user))
-            {
-                _notyf.Error("Sistemde en az bir adet yönetici üye olması gerekir!");
-                return View(model);
-            }
-
             user.FullName = model.FullName;
             user.Email = model.Email;
             user.UserName = model.Email;
@@ -92,9 +175,6 @@ namespace DosyaPortali.Controllers
                 return View(model);
             }
 
-            var roles = await _userManager.GetRolesAsync(user);
-            await _userManager.RemoveFromRolesAsync(user, roles);
-            await _userManager.AddToRoleAsync(user, model.Role);
             _notyf.Success("Kullanıcı güncellendi.");
 
             return RedirectToAction("Index");
@@ -146,7 +226,7 @@ namespace DosyaPortali.Controllers
         {
             var model = _mapper.Map<UserModel>(user);
             var roles = await _userManager.GetRolesAsync(user);
-            model.Role = roles.FirstOrDefault() ?? "User";
+            model.Roles = roles.ToList();
             return model;
         }
 

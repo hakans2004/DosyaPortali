@@ -1,0 +1,23 @@
+@model UserRoleModel
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header"><h3>@Model.FullName - Roller</h3></div>
+            <div class="card-body">
+                <form asp-action="Roles" method="post">
+                    <input asp-for="UserId" type="hidden" />
+                    @foreach (var role in Model.AllRoles)
+                    {
+                        <div class="form-check mb-2">
+                            <input type="checkbox" class="form-check-input" name="SelectedRoles" value="@role" id="role_@role" checked="@Model.SelectedRoles.Contains(role)" />
+                            <label class="form-check-label" for="role_@role">@role</label>
+                        </div>
+                    }
+                    <input type="submit" value="Kaydet" class="btn btn-outline-primary" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
