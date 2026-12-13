@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +12,8 @@ namespace DosyaPortali.Models
 
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<FileItem> FileItems => Set<FileItem>();
+
+        public DbSet<UserFile> UserFiles => Set<UserFile>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -28,6 +30,10 @@ namespace DosyaPortali.Models
                 .WithMany()
                 .HasForeignKey(f => f.AppUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<UserFile>()
+                .HasIndex(u => new { u.FileItemId, u.AppUserId })
+                .IsUnique();
 
             modelBuilder.Entity<AppRole>().HasData(
                 new AppRole { Id = 1, Name = "Admin", NormalizedName = "ADMIN", ConcurrencyStamp = "rol-admin" },

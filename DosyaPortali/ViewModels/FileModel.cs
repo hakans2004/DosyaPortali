@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace DosyaPortali.ViewModels
 {
@@ -22,6 +22,8 @@ namespace DosyaPortali.ViewModels
         public string? OriginalName { get; set; }
 
         public long SizeBytes { get; set; }
+
+        public bool IsOwner { get; set; }
 
         [Display(Name = "Dosya")]
         public IFormFile? UploadFile { get; set; }

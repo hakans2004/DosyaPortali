@@ -1,0 +1,30 @@
+@model List<Category>
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<div class="jumbotron bg-white shadow-sm text-center">
+    <h1 class="h2 text-gray-900">Dosyalarınız tek bir yerde</h1>
+    <p class="lead">Dosyalarınızı yükleyin, kategorilere ayırın ve istediğiniz zaman indirin.</p>
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <a asp-action="Register" class="btn btn-primary mr-2">Ücretsiz Kayıt Ol</a>
+        <a asp-action="Login" class="btn btn-outline-primary">Giriş Yap</a>
+    }
+</div>
+
+<h2 class="h4 mb-3">Kategoriler</h2>
+<div class="row">
+    @foreach (var category in Model)
+    {
+        <div class="col-md-4 mb-4">
+            <div class="card border-left-primary shadow-sm h-100">
+                <div class="card-body">
+                    <i class="fas fa-folder text-primary mr-2"></i>@category.Name
+                </div>
+            </div>
+        </div>
+    }
+</div>

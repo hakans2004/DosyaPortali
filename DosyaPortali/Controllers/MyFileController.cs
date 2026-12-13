@@ -1,0 +1,217 @@
+using System.Security.Claims;
+using AspNetCoreHero.ToastNotification.Abstractions;
+using AutoMapper;
+using DosyaPortali.Models;
+using DosyaPortali.Repositories;
+using DosyaPortali.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+
+namespace DosyaPortali.Controllers
+{
+    [Authorize]
+    public class MyFileController : Controller
+    {
+        private readonly FileRepository _fileRepository;
+        private readonly CategoryRepository _categoryRepository;
+        private readonly UserFileRepository _userFileRepository;
+        private readonly IMapper _mapper;
+        private readonly INotyfService _notify;
+
+        private static readonly string[] BlockedExtensions = { ".exe", ".bat", ".cmd", ".msi", ".ps1", ".vbs" };
+        private const long MaxFileSize = 20 * 1024 * 1024;
+
+        public MyFileController(FileRepository fileRepository, CategoryRepository categoryRepository, UserFileRepository userFileRepository, IMapper mapper, INotyfService notify)
+        {
+            _fileRepository = fileRepository;
+            _categoryRepository = categoryRepository;
+            _userFileRepository = userFileRepository;
+            _mapper = mapper;
+            _notify = notify;
+        }
+
+        private int UserId
+        {
+            get { return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!); }
+        }
+
+        private string UploadFolder
+        {
+            get { return Path.Combine(Directory.GetCurrentDirectory(), "Uploads"); }
+        }
+
+        public ActionResult Index()
+        {
+            return View();
+        }
+
+        public async Task<ActionResult> List()
+        {
+            var files = await _fileRepository.GetForUserAsync(UserId);
+            var fileModels = _mapper.Map<List<FileModel>>(files);
+
+            for (var i = 0; i < files.Count; i++)
+            {
+                fileModels[i].IsOwner = files[i].AppUserId == UserId;
+            }
+
+            return Json(fileModels);
+        }
+
+        public async Task<ActionResult> Add()
+        {
+            await FillCategoriesAsync();
+            return View(new FileModel());
+        }
+
+        [HttpPost]
+        public async Task<ActionResult> Add(FileModel model)
+        {
+            var file = model.UploadFile;
+
+            if (file == null)
+            {
+                ModelState.AddModelError("UploadFile", "Bir dosya seçiniz!");
+            }
+            else if (BlockedExtensions.Contains(Path.GetExtension(file.FileName).ToLower()))
+            {
+                ModelState.AddModelError("UploadFile", "Bu dosya türüne izin verilmiyor!");
+            }
+            else if (file.Length > MaxFileSize)
+            {
+                ModelState.AddModelError("UploadFile", "Dosya en fazla 20 MB olabilir!");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                await FillCategoriesAsync();
+                return View(model);
+            }
+
+            Directory.CreateDirectory(UploadFolder);
+            var storedName = Guid.NewGuid().ToString() + Path.GetExtension(file!.FileName).ToLower();
+
+            using (var stream = new FileStream(Path.Combine(UploadFolder, storedName), FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            await _fileRepository.AddAsync(new FileItem
+            {
+                Title = model.Title,
+                Description = model.Description,
+                StoredFileName = storedName,
+                OriginalName = file.FileName,
+                ContentType = file.ContentType,
+                SizeBytes = file.Length,
+                CategoryId = model.CategoryId,
+                AppUserId = UserId,
+                IsActive = true,
+                Created = DateTime.Now,
+                Updated = DateTime.Now
+            });
+
+            _notify.Success("Dosya yüklendi.");
+            return RedirectToAction("Index");
+        }
+
+        public async Task<ActionResult> Update(int id)
+        {
+            var file = await _fileRepository.GetByIdAsync(id);
+
+            if (file == null || file.AppUserId != UserId)
+            {
+                return NotFound();
+            }
+
+            await FillCategoriesAsync();
+            return View(_mapper.Map<FileModel>(file));
+        }
+
+        [HttpPost]
+        public async Task<ActionResult> Update(FileModel model)
+        {
+            var file = await _fileRepository.GetByIdAsync(model.Id);
+
+            if (file == null || file.AppUserId != UserId)
+            {
+                return NotFound();
+            }
+
+            if (!ModelState.IsValid)
+            {
+                await FillCategoriesAsync();
+                return View(model);
+            }
+
+            file.Title = model.Title;
+            file.Description = model.Description;
+            file.CategoryId = model.CategoryId;
+            file.Updated = DateTime.Now;
+            await _fileRepository.UpdateAsync(file);
+
+            _notify.Success("Dosya bilgileri güncellendi.");
+            return RedirectToAction("Index");
+        }
+
+        public async Task<ActionResult> Download(int id)
+        {
+            var file = await _fileRepository.GetByIdAsync(id);
+
+            if (file == null)
+            {
+                return NotFound();
+            }
+
+            var shared = await _userFileRepository.Where(u => u.FileItemId == id && u.AppUserId == UserId).AnyAsync();
+
+            if (file.AppUserId != UserId && !(shared && file.IsActive))
+            {
+                return NotFound();
+            }
+
+            var path = Path.Combine(UploadFolder, file.StoredFileName);
+
+            if (!System.IO.File.Exists(path))
+            {
+                return NotFound();
+            }
+
+            return PhysicalFile(path, file.ContentType, file.OriginalName);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult> Delete(int id)
+        {
+            var file = await _fileRepository.GetByIdAsync(id);
+
+            if (file == null || file.AppUserId != UserId)
+            {
+                return Json(new ResultModel { Status = false, Message = "Dosya bulunamadı." });
+            }
+
+            var path = Path.Combine(UploadFolder, file.StoredFileName);
+
+            if (System.IO.File.Exists(path))
+            {
+                System.IO.File.Delete(path);
+            }
+
+            await _fileRepository.DeleteAsync(id);
+            return Json(new ResultModel { Status = true, Message = "Dosya silindi." });
+        }
+
+        private async Task FillCategoriesAsync()
+        {
+            var categories = await _categoryRepository.Where(c => c.IsActive).ToListAsync();
+
+            ViewBag.Categories = categories.Select(c => new SelectListItem
+            {
+                Text = c.Name,
+                Value = c.Id.ToString()
+            }).ToList();
+        }
+    }
+}

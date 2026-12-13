@@ -1,17 +1,9 @@
-﻿@{
-    Layout = null;
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Yetkisiz Erişim";
 }
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8" />
-    <title>Yetkisiz Erişim</title>
-    <link href="~/sb-admin/css/sb-admin-2.min.css" rel="stylesheet" />
-</head>
-<body class="bg-gradient-primary">
-    <div class="container text-center" style="margin-top:100px;">
-        <div class="alert alert-danger">Bu alana girmeye yetkiniz yoktur!</div>
-        <a asp-action="Login" class="btn btn-light">Giriş sayfasına dön</a>
-    </div>
-</body>
-</html>
+
+<div class="alert alert-danger text-center">
+    <h1 class="h4">Bu sayfaya erişim yetkiniz yok.</h1>
+    <a asp-action="Index" class="btn btn-outline-danger mt-3">Ana Sayfaya Dön</a>
+</div>

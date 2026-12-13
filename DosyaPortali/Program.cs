@@ -12,6 +12,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped(typeof(GenericRepository<>));
 builder.Services.AddScoped<CategoryRepository>();
 builder.Services.AddScoped<FileRepository>();
+builder.Services.AddScoped<UserFileRepository>();
 
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
@@ -61,6 +62,6 @@ app.UseNotyf();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Admin}/{action=Index}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

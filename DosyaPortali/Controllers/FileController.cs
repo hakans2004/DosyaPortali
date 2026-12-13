@@ -1,12 +1,14 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 namespace DosyaPortali.Controllers
 {
@@ -17,16 +19,20 @@ namespace DosyaPortali.Controllers
         private readonly CategoryRepository _categoryRepository;
         private readonly IMapper _mapper;
         private readonly INotyfService _notify;
+        private readonly UserFileRepository _userFileRepository;
+        private readonly UserManager<AppUser> _userManager;
 
         private static readonly string[] BlockedExtensions = { ".exe", ".bat", ".cmd", ".msi", ".ps1", ".vbs" };
         private const long MaxFileSize = 20 * 1024 * 1024;
 
-        public FileController(FileRepository fileRepository, CategoryRepository categoryRepository, IMapper mapper, INotyfService notify)
+        public FileController(FileRepository fileRepository, CategoryRepository categoryRepository, IMapper mapper, INotyfService notify, UserFileRepository userFileRepository, UserManager<AppUser> userManager)
         {
             _fileRepository = fileRepository;
             _categoryRepository = categoryRepository;
             _mapper = mapper;
             _notify = notify;
+            _userFileRepository = userFileRepository;
+            _userManager = userManager;
         }
 
         private string UploadFolder
@@ -201,6 +207,49 @@ namespace DosyaPortali.Controllers
             result.Status = true;
             result.Message = "Dosya silindi.";
             return Json(result);
+        }
+
+        public async Task<ActionResult> Access(int id)
+        {
+            var file = await _fileRepository.GetByIdAsync(id);
+
+            if (file == null)
+            {
+                return NotFound();
+            }
+
+            var users = await _userManager.Users.Where(u => u.Id != file.AppUserId).ToListAsync();
+            var selected = await _userFileRepository.Where(u => u.FileItemId == id).Select(u => u.AppUserId).ToListAsync();
+
+            var model = new FileAccessModel
+            {
+                FileId = file.Id,
+                Title = file.Title,
+                Users = _mapper.Map<List<UserModel>>(users),
+                SelectedUserIds = selected
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult> Access(FileAccessModel model)
+        {
+            var oldRecords = await _userFileRepository.Where(u => u.FileItemId == model.FileId).ToListAsync();
+
+            foreach (var record in oldRecords)
+            {
+                await _userFileRepository.DeleteAsync(record.Id);
+            }
+
+            foreach (var userId in model.SelectedUserIds)
+            {
+                await _userFileRepository.AddAsync(new UserFile { FileItemId = model.FileId, AppUserId = userId });
+            }
+
+            _notify.Success("Dosya erişimi güncellendi.");
+
+            return RedirectToAction("Index");
         }
 
         private async Task FillCategoriesAsync()

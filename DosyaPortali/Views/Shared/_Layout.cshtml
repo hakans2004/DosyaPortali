@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>@ViewData["Title"] - Dosya Portalı</title>
+    <link href="~/sb-admin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css?family=Nunito:200,300,400,600,700,800,900" rel="stylesheet" />
+    <link href="~/sb-admin/css/sb-admin-2.min.css" rel="stylesheet" />
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-md navbar-dark bg-gradient-primary shadow">
+        <div class="container">
+            <a class="navbar-brand font-weight-bold" asp-controller="Home" asp-action="Index">
+                <i class="fas fa-folder-open mr-2"></i>Dosya Portalı
+            </a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#mainMenu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainMenu">
+                <ul class="navbar-nav mr-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                    </li>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="MyFile" asp-action="Index">Dosyalarım</a>
+                        </li>
+                    }
+                </ul>
+                <ul class="navbar-nav align-items-md-center">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Admin" asp-action="Index">Yönetim Paneli</a>
+                            </li>
+                        }
+                        <li class="nav-item">
+                            <span class="navbar-text mr-md-3">@User.Identity.Name</span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-light btn-sm" asp-controller="Home" asp-action="Logout">Çıkış</a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Login">Giriş Yap</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-light btn-sm" asp-controller="Home" asp-action="Register">Kayıt Ol</a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container my-4 flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <footer class="bg-white py-3 text-center small">
+        Dosya Yönetim Portalı 2026
+    </footer>
+
+    <script src="~/sb-admin/vendor/jquery/jquery.min.js"></script>
+    <script src="~/sb-admin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+    @await Component.InvokeAsync("Notyf")
+</body>
+</html>

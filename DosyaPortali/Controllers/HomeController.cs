@@ -1,8 +1,10 @@
-﻿using AspNetCoreHero.ToastNotification.Abstractions;
+using AspNetCoreHero.ToastNotification.Abstractions;
 using DosyaPortali.Models;
+using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace DosyaPortali.Controllers
 {
@@ -11,12 +13,20 @@ namespace DosyaPortali.Controllers
         private readonly UserManager<AppUser> _userManager;
         private readonly SignInManager<AppUser> _signInManager;
         private readonly INotyfService _notyf;
+        private readonly CategoryRepository _categoryRepository;
 
-        public HomeController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, INotyfService notyf)
+        public HomeController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, INotyfService notyf, CategoryRepository categoryRepository)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _notyf = notyf;
+            _categoryRepository = categoryRepository;
+        }
+
+        public async Task<ActionResult> Index()
+        {
+            var categories = await _categoryRepository.Where(c => c.IsActive).ToListAsync();
+            return View(categories);
         }
 
         public ActionResult Login()
@@ -40,15 +50,14 @@ namespace DosyaPortali.Controllers
                 return View(model);
             }
 
-            if (!await _userManager.IsInRoleAsync(user, "Admin"))
-            {
-                _notyf.Error("Bu bölüme sadece yöneticiler girebilir!");
-                return View(model);
-            }
-
             await _signInManager.SignInAsync(user, model.RememberMe);
 
-            return RedirectToAction("Index", "Admin");
+            if (await _userManager.IsInRoleAsync(user, "Admin"))
+            {
+                return RedirectToAction("Index", "Admin");
+            }
+
+            return RedirectToAction("Index");
         }
 
         public ActionResult Register()
@@ -94,7 +103,7 @@ namespace DosyaPortali.Controllers
         public async Task<ActionResult> Logout()
         {
             await _signInManager.SignOutAsync();
-            return RedirectToAction("Login");
+            return RedirectToAction("Index");
         }
 
         public ActionResult AccessDenied()

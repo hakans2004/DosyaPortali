@@ -1,0 +1,19 @@
+@model FileAccessModel
+
+<div class="card col-md-6 p-0">
+    <div class="card-header"><h3>@Model.Title - Erişim</h3></div>
+    <div class="card-body">
+        <form asp-action="Access" method="post">
+            <input asp-for="FileId" type="hidden" />
+            @foreach (var user in Model.Users)
+            {
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" name="SelectedUserIds" value="@user.Id" id="user_@user.Id" checked="@Model.SelectedUserIds.Contains(user.Id)" />
+                    <label class="form-check-label" for="user_@user.Id">@user.FullName (@user.Email)</label>
+                </div>
+            }
+            <input type="submit" value="Kaydet" class="btn btn-outline-primary mt-2" />
+            <a asp-action="Index" class="btn btn-outline-secondary mt-2">Vazgeç</a>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,86 @@
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Dosyalarım";
+}
+
+<h1 class="h3 mb-3">Dosyalarım</h1>
+<a asp-action="Add" class="btn btn-primary mb-3">Dosya Yükle</a>
+
+<div class="form-row">
+    <div class="col-md-8 mb-3"><input id="search" class="form-control" placeholder="Başlığa göre ara" /></div>
+    <div class="col-md-4 mb-3"><select id="category" class="form-control"><option value="">Tüm kategoriler</option></select></div>
+</div>
+
+<div class="table-responsive bg-white shadow-sm">
+    <table class="table table-hover mb-0">
+        <thead>
+            <tr><th>Başlık</th><th>Kategori</th><th>Boyut</th><th>Sahibi</th><th>İşlem</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var files = [];
+
+            function esc(text) {
+                return $("<div>").text(text || "").html();
+            }
+
+            function load() {
+                $.get("/MyFile/List", function (data) {
+                    files = data;
+                    var selected = $("#category").val();
+                    $("#category option:gt(0)").remove();
+                    $.each([...new Set(data.map(f => f.categoryName))], function (i, name) {
+                        $("#category").append($("<option>").val(name).text(name));
+                    });
+                    $("#category").val(selected);
+                    if ($("#category").val() === null) $("#category").val("");
+                    show();
+                });
+            }
+
+            function show() {
+                var text = $("#search").val().toLocaleLowerCase("tr");
+                var category = $("#category").val();
+                var rows = "";
+
+                $.each(files, function (i, f) {
+                    if (!f.title.toLocaleLowerCase("tr").includes(text)) return;
+                    if (category && f.categoryName !== category) return;
+
+                    rows += "<tr><td>" + esc(f.title) + "</td><td>" + esc(f.categoryName) + "</td>";
+                    rows += "<td>" + (f.sizeBytes / 1024).toFixed(1) + " KB</td>";
+                    rows += "<td>" + (f.isOwner ? "Ben" : esc(f.uploadedBy)) + "</td><td>";
+                    rows += '<a class="btn btn-outline-success btn-sm mr-1" href="/MyFile/Download/' + f.id + '">İndir</a>';
+
+                    if (f.isOwner) {
+                        rows += '<a class="btn btn-outline-primary btn-sm mr-1" href="/MyFile/Update/' + f.id + '">Düzenle</a>';
+                        rows += '<button class="btn btn-outline-danger btn-sm btnDelete" data-id="' + f.id + '">Sil</button>';
+                    }
+
+                    rows += "</td></tr>";
+                });
+
+                $("#rows").html(rows || '<tr><td colspan="5" class="text-center">Dosya bulunamadı.</td></tr>');
+            }
+
+            $("#search").on("input", show);
+            $("#category").on("change", show);
+
+            $(document).on("click", ".btnDelete", function () {
+                if (!confirm("Dosya silinsin mi?")) return;
+
+                $.post("/MyFile/Delete", { id: $(this).data("id") }, function (result) {
+                    alert(result.message);
+                    load();
+                });
+            });
+
+            load();
+        });
+    </script>
+}
