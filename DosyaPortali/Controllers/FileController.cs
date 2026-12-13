@@ -1,12 +1,14 @@
 using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
+using DosyaPortali.Hubs;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,8 +27,11 @@ namespace DosyaPortali.Controllers
         private static readonly string[] BlockedExtensions = { ".exe", ".bat", ".cmd", ".msi", ".ps1", ".vbs" };
         private const long MaxFileSize = 20 * 1024 * 1024;
 
-        public FileController(FileRepository fileRepository, CategoryRepository categoryRepository, IMapper mapper, INotyfService notify, UserFileRepository userFileRepository, UserManager<AppUser> userManager)
+        private readonly IHubContext<GeneralHub> _hub;
+
+        public FileController(FileRepository fileRepository, CategoryRepository categoryRepository, IMapper mapper, INotyfService notify, UserFileRepository userFileRepository, UserManager<AppUser> userManager, IHubContext<GeneralHub> hub)
         {
+            _hub = hub;
             _fileRepository = fileRepository;
             _categoryRepository = categoryRepository;
             _mapper = mapper;
@@ -115,6 +120,7 @@ namespace DosyaPortali.Controllers
             };
 
             await _fileRepository.AddAsync(item);
+            await _hub.Clients.All.SendAsync("onChange", "Yeni dosya yüklendi.");
             _notify.Success("Dosya yüklendi.");
 
             return RedirectToAction("Index");
@@ -203,6 +209,7 @@ namespace DosyaPortali.Controllers
             }
 
             await _fileRepository.DeleteAsync(id);
+            await _hub.Clients.All.SendAsync("onChange", "Dosya silindi.");
 
             result.Status = true;
             result.Message = "Dosya silindi.";

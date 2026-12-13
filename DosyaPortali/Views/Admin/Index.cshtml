@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Ana Sayfa";
 }
 
@@ -10,7 +10,7 @@
         <div class="card border-left-primary shadow h-100 py-2">
             <div class="card-body">
                 <a asp-controller="File" asp-action="Index" class="h5 font-weight-bold text-primary text-uppercase">Dosyalar</a>
-                <div class="text-gray-800 mt-2">Dosya yükle, indir, düzenle ve sil.</div>
+                <div class="h2 text-gray-800 mt-2" id="fileCount">-</div>
             </div>
         </div>
     </div>
@@ -18,7 +18,7 @@
         <div class="card border-left-success shadow h-100 py-2">
             <div class="card-body">
                 <a asp-controller="Category" asp-action="Index" class="h5 font-weight-bold text-success text-uppercase">Kategoriler</a>
-                <div class="text-gray-800 mt-2">Kategori ekle, düzenle ve sil.</div>
+                <div class="h2 text-gray-800 mt-2" id="categoryCount">-</div>
             </div>
         </div>
     </div>
@@ -26,8 +26,40 @@
         <div class="card border-left-info shadow h-100 py-2">
             <div class="card-body">
                 <a asp-controller="User" asp-action="Index" class="h5 font-weight-bold text-info text-uppercase">Kullanıcılar</a>
-                <div class="text-gray-800 mt-2">Kullanıcıları ve rollerini yönet.</div>
+                <div class="h2 text-gray-800 mt-2" id="userCount">-</div>
             </div>
         </div>
     </div>
 </div>
+
+<h3 class="h5">Canlı Bildirimler</h3>
+<ul class="list-group col-md-6 p-0" id="messages"></ul>
+
+@section Scripts {
+    <script src="~/js/signalr.min.js"></script>
+    <script>
+        $(function () {
+            function loadCounts() {
+                $.get("/Admin/Counts", function (data) {
+                    $("#fileCount").text(data.files);
+                    $("#categoryCount").text(data.categories);
+                    $("#userCount").text(data.users);
+                });
+            }
+
+            var connection = new signalR.HubConnectionBuilder()
+                .withUrl("/general-hub")
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on("onChange", function (message) {
+                var time = new Date().toLocaleTimeString("tr-TR");
+                $("#messages").prepend($("<li class='list-group-item'>").text(time + " - " + message));
+                loadCounts();
+            });
+
+            connection.start();
+            loadCounts();
+        });
+    </script>
+}

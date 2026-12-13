@@ -1,9 +1,11 @@
 using AspNetCoreHero.ToastNotification.Abstractions;
+using DosyaPortali.Hubs;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace DosyaPortali.Controllers
@@ -15,8 +17,11 @@ namespace DosyaPortali.Controllers
         private readonly INotyfService _notyf;
         private readonly CategoryRepository _categoryRepository;
 
-        public HomeController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, INotyfService notyf, CategoryRepository categoryRepository)
+        private readonly IHubContext<GeneralHub> _hub;
+
+        public HomeController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, INotyfService notyf, CategoryRepository categoryRepository, IHubContext<GeneralHub> hub)
         {
+            _hub = hub;
             _userManager = userManager;
             _signInManager = signInManager;
             _notyf = notyf;
@@ -95,6 +100,7 @@ namespace DosyaPortali.Controllers
             }
 
             await _userManager.AddToRoleAsync(user, "User");
+            await _hub.Clients.All.SendAsync("onChange", "Yeni üye kaydoldu.");
             _notyf.Success("Üye kaydı yapılmıştır. Oturum açınız.");
 
             return RedirectToAction("Login");

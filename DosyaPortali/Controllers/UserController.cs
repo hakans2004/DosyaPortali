@@ -1,11 +1,13 @@
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
+using DosyaPortali.Hubs;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace DosyaPortali.Controllers
@@ -19,8 +21,11 @@ namespace DosyaPortali.Controllers
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
 
-        public UserController(UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, FileRepository fileRepository, IMapper mapper, INotyfService notyf)
+        private readonly IHubContext<GeneralHub> _hub;
+
+        public UserController(UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, FileRepository fileRepository, IMapper mapper, INotyfService notyf, IHubContext<GeneralHub> hub)
         {
+            _hub = hub;
             _userManager = userManager;
             _roleManager = roleManager;
             _fileRepository = fileRepository;
@@ -77,6 +82,7 @@ namespace DosyaPortali.Controllers
 
             await _userManager.AddToRoleAsync(user, "User");
             _notyf.Success("Kullanıcı eklendi.");
+            await _hub.Clients.All.SendAsync("onChange", "Kullanıcı eklendi.");
 
             return RedirectToAction("Index");
         }
@@ -217,6 +223,7 @@ namespace DosyaPortali.Controllers
             }
 
             await _userManager.DeleteAsync(user);
+            await _hub.Clients.All.SendAsync("onChange", "Kullanıcı silindi.");
             _notyf.Success("Kullanıcı silindi.");
 
             return RedirectToAction("Index");
