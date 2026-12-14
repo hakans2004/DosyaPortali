@@ -18,13 +18,24 @@ namespace DosyaPortali.Repositories
                 .ToListAsync();
         }
 
+        public async Task<bool> CanViewAsync(FileItem file, int userId)
+        {
+            if (file.AppUserId == userId)
+            {
+                return true;
+            }
+
+            return file.IsActive && (file.IsPublic ||
+                await _context.UserFiles.AnyAsync(u => u.FileItemId == file.Id && u.AppUserId == userId));
+        }
+
         public async Task<List<FileItem>> GetForUserAsync(int userId)
         {
             return await _dbSet
                 .Include(f => f.Category)
                 .Include(f => f.AppUser)
                 .Where(f => f.AppUserId == userId ||
-                    (f.IsActive && _context.UserFiles.Any(u => u.FileItemId == f.Id && u.AppUserId == userId)))
+                    (f.IsActive && (f.IsPublic || _context.UserFiles.Any(u => u.FileItemId == f.Id && u.AppUserId == userId))))
                 .OrderByDescending(f => f.Created)
                 .ToListAsync();
         }

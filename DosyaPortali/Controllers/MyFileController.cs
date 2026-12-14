@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
+using DosyaPortali.Helpers;
 using DosyaPortali.Hubs;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
@@ -24,6 +25,7 @@ namespace DosyaPortali.Controllers
 
         private static readonly string[] BlockedExtensions = { ".exe", ".bat", ".cmd", ".msi", ".ps1", ".vbs" };
         private const long MaxFileSize = 20 * 1024 * 1024;
+        private const long StorageLimit = 200 * 1024 * 1024;
 
         private readonly IHubContext<GeneralHub> _hub;
 
@@ -65,6 +67,18 @@ namespace DosyaPortali.Controllers
             return Json(fileModels);
         }
 
+        public async Task<ActionResult> Storage()
+        {
+            var used = await UsedBytesAsync();
+            return Json(new { used, limit = StorageLimit });
+        }
+
+        private async Task<long> UsedBytesAsync()
+        {
+            var userId = UserId;
+            return await _fileRepository.Where(f => f.AppUserId == userId).SumAsync(f => f.SizeBytes);
+        }
+
         public async Task<ActionResult> Add()
         {
             await FillCategoriesAsync();
@@ -87,6 +101,10 @@ namespace DosyaPortali.Controllers
             else if (file.Length > MaxFileSize)
             {
                 ModelState.AddModelError("UploadFile", "Dosya en fazla 20 MB olabilir!");
+            }
+            else if (await UsedBytesAsync() + file.Length > StorageLimit)
+            {
+                ModelState.AddModelError("UploadFile", "Depolama alanınız yetersiz!");
             }
 
             if (!ModelState.IsValid)
@@ -114,6 +132,7 @@ namespace DosyaPortali.Controllers
                 CategoryId = model.CategoryId,
                 AppUserId = UserId,
                 IsActive = true,
+                IsPublic = model.IsPublic,
                 Created = DateTime.Now,
                 Updated = DateTime.Now
             });
@@ -155,11 +174,33 @@ namespace DosyaPortali.Controllers
             file.Title = model.Title;
             file.Description = model.Description;
             file.CategoryId = model.CategoryId;
+            file.IsPublic = model.IsPublic;
             file.Updated = DateTime.Now;
             await _fileRepository.UpdateAsync(file);
 
             _notify.Success("Dosya bilgileri güncellendi.");
             return RedirectToAction("Index");
+        }
+
+        public async Task<ActionResult> Preview(int id)
+        {
+            var file = await _fileRepository.GetByIdAsync(id);
+
+            if (file == null || !await _fileRepository.CanViewAsync(file, UserId))
+            {
+                return NotFound();
+            }
+
+            var type = PreviewTypes.Get(file.OriginalName);
+            var path = Path.Combine(UploadFolder, file.StoredFileName);
+
+            if (type == null || !System.IO.File.Exists(path))
+            {
+                return NotFound();
+            }
+
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return PhysicalFile(path, type);
         }
 
         public async Task<ActionResult> Download(int id)
@@ -171,9 +212,7 @@ namespace DosyaPortali.Controllers
                 return NotFound();
             }
 
-            var shared = await _userFileRepository.Where(u => u.FileItemId == id && u.AppUserId == UserId).AnyAsync();
-
-            if (file.AppUserId != UserId && !(shared && file.IsActive))
+            if (!await _fileRepository.CanViewAsync(file, UserId))
             {
                 return NotFound();
             }
@@ -184,6 +223,10 @@ namespace DosyaPortali.Controllers
             {
                 return NotFound();
             }
+
+            file.DownloadCount++;
+            await _fileRepository.UpdateAsync(file);
+            await _hub.Clients.All.SendAsync("onChange", "Bir dosya indirildi.");
 
             return PhysicalFile(path, file.ContentType, file.OriginalName);
         }

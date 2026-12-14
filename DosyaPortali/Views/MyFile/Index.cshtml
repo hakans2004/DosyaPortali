@@ -6,6 +6,15 @@
 <h1 class="h3 mb-3">Dosyalarım</h1>
 <a asp-action="Add" class="btn btn-primary mb-3">Dosya Yükle</a>
 
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <div class="small mb-1" id="storageText">Depolama alanı hesaplanıyor...</div>
+        <div class="progress">
+            <div class="progress-bar" id="storageBar" style="width: 0%"></div>
+        </div>
+    </div>
+</div>
+
 <div class="form-row">
     <div class="col-md-8 mb-3"><input id="search" class="form-control" placeholder="Başlığa göre ara" /></div>
     <div class="col-md-4 mb-3"><select id="category" class="form-control"><option value="">Tüm kategoriler</option></select></div>
@@ -14,13 +23,14 @@
 <div class="table-responsive bg-white shadow-sm">
     <table class="table table-hover mb-0">
         <thead>
-            <tr><th>Başlık</th><th>Kategori</th><th>Boyut</th><th>Sahibi</th><th>İşlem</th></tr>
+            <tr><th>Başlık</th><th>Tür</th><th>Görünürlük</th><th>Kategori</th><th>Boyut</th><th>Sahibi</th><th>İşlem</th></tr>
         </thead>
         <tbody id="rows"></tbody>
     </table>
 </div>
 
 @section Scripts {
+    <script src="~/js/file-icons.js" asp-append-version="true"></script>
     <script>
         $(function () {
             var files = [];
@@ -29,7 +39,20 @@
                 return $("<div>").text(text || "").html();
             }
 
+            function loadStorage() {
+                $.get("/MyFile/Storage", function (data) {
+                    var used = data.used / 1024 / 1024;
+                    var limit = data.limit / 1024 / 1024;
+                    var percent = Math.min(100, data.used * 100 / data.limit);
+                    var color = percent >= 90 ? "bg-danger" : percent >= 70 ? "bg-warning" : "bg-success";
+
+                    $("#storageText").text(limit + " MB alanın " + used.toFixed(1) + " MB kadarı dolu");
+                    $("#storageBar").attr("class", "progress-bar " + color).css("width", percent + "%");
+                });
+            }
+
             function load() {
+                loadStorage();
                 $.get("/MyFile/List", function (data) {
                     files = data;
                     var selected = $("#category").val();
@@ -52,9 +75,13 @@
                     if (!f.title.toLocaleLowerCase("tr").includes(text)) return;
                     if (category && f.categoryName !== category) return;
 
-                    rows += "<tr><td>" + esc(f.title) + "</td><td>" + esc(f.categoryName) + "</td>";
+                    rows += "<tr><td>" + fileIcon(f.originalName) + esc(f.title) + "</td><td>" + esc(fileType(f.originalName)) + "</td><td>" + visibilityBadge(f.isPublic) + "</td><td>" + esc(f.categoryName) + "</td>";
                     rows += "<td>" + (f.sizeBytes / 1024).toFixed(1) + " KB</td>";
                     rows += "<td>" + (f.isOwner ? "Ben" : esc(f.uploadedBy)) + "</td><td>";
+                    if (canPreview(f.originalName)) {
+                        rows += '<a class="btn btn-outline-info btn-sm mr-1" target="_blank" href="/MyFile/Preview/' + f.id + '">Önizle</a>';
+                    }
+
                     rows += '<a class="btn btn-outline-success btn-sm mr-1" href="/MyFile/Download/' + f.id + '">İndir</a>';
 
                     if (f.isOwner) {
@@ -65,7 +92,7 @@
                     rows += "</td></tr>";
                 });
 
-                $("#rows").html(rows || '<tr><td colspan="5" class="text-center">Dosya bulunamadı.</td></tr>');
+                $("#rows").html(rows || '<tr><td colspan="7" class="text-center">Dosya bulunamadı.</td></tr>');
             }
 
             $("#search").on("input", show);

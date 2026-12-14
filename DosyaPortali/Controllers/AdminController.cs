@@ -32,7 +32,13 @@ namespace DosyaPortali.Controllers
             var categories = await _categoryRepository.Where(c => true).CountAsync();
             var users = await _userManager.Users.CountAsync();
 
-            return Json(new { files, categories, users });
+            var topFiles = await _fileRepository.Where(f => f.DownloadCount > 0)
+                .OrderByDescending(f => f.DownloadCount)
+                .Take(5)
+                .Select(f => new { f.Title, f.DownloadCount })
+                .ToListAsync();
+
+            return Json(new { files, categories, users, topFiles });
         }
     }
 }

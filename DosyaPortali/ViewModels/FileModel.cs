@@ -25,6 +25,11 @@ namespace DosyaPortali.ViewModels
 
         public bool IsOwner { get; set; }
 
+        public int DownloadCount { get; set; }
+
+        [Display(Name = "Görünürlük")]
+        public bool IsPublic { get; set; }
+
         [Display(Name = "Dosya")]
         public IFormFile? UploadFile { get; set; }
     }

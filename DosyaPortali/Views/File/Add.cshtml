@@ -1,4 +1,4 @@
-﻿@model FileModel
+@model FileModel
 
 <div class="row">
     <div class="col-md-6">
@@ -26,6 +26,13 @@
                         <label asp-for="UploadFile"></label>
                         <input asp-for="UploadFile" type="file" class="form-control-file" />
                         <span class="text-danger" asp-validation-for="UploadFile"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="IsPublic"></label>
+                        <select asp-for="IsPublic" class="form-control">
+                            <option value="false">Gizli (sadece sahibi ve paylaşılanlar)</option>
+                            <option value="true">Herkese açık (tüm üyeler)</option>
+                        </select>
                     </div>
                     <div class="mb-3">
                         <input asp-for="IsActive" class="form-check-inline" />

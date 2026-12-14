@@ -32,6 +32,14 @@
     </div>
 </div>
 
+<h3 class="h5">En Çok İndirilen 5 Dosya</h3>
+<table class="table bg-white col-md-6">
+    <thead>
+        <tr><th>Başlık</th><th>İndirme</th></tr>
+    </thead>
+    <tbody id="topFiles"></tbody>
+</table>
+
 <h3 class="h5">Canlı Bildirimler</h3>
 <ul class="list-group col-md-6 p-0" id="messages"></ul>
 
@@ -44,6 +52,13 @@
                     $("#fileCount").text(data.files);
                     $("#categoryCount").text(data.categories);
                     $("#userCount").text(data.users);
+
+                    $("#topFiles").empty();
+                    $.each(data.topFiles, function (i, file) {
+                        $("#topFiles").append($("<tr>")
+                            .append($("<td>").text(file.title))
+                            .append($("<td>").text(file.downloadCount)));
+                    });
                 });
             }
 

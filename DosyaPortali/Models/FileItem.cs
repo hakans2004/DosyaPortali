@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace DosyaPortali.Models
 {
@@ -22,5 +22,9 @@ namespace DosyaPortali.Models
 
         public int AppUserId { get; set; }
         public AppUser AppUser { get; set; } = null!;
+
+        public bool IsPublic { get; set; }
+
+        public int DownloadCount { get; set; }
     }
 }

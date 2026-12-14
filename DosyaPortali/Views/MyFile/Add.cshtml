@@ -23,6 +23,13 @@
                 <label asp-for="CategoryId"></label>
                 <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-control"></select>
             </div>
+                    <div class="mb-3">
+                        <label asp-for="IsPublic"></label>
+                        <select asp-for="IsPublic" class="form-control">
+                            <option value="false">Gizli (sadece sahibi ve paylaşılanlar)</option>
+                            <option value="true">Herkese açık (tüm üyeler)</option>
+                        </select>
+                    </div>
             <div class="form-group">
                 <label asp-for="UploadFile"></label>
                 <input asp-for="UploadFile" type="file" class="form-control-file" />

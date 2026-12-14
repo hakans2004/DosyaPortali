@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
+using DosyaPortali.Helpers;
 using DosyaPortali.Hubs;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
@@ -115,6 +116,7 @@ namespace DosyaPortali.Controllers
                 CategoryId = model.CategoryId,
                 AppUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
                 IsActive = model.IsActive,
+                IsPublic = model.IsPublic,
                 Created = DateTime.Now,
                 Updated = DateTime.Now
             };
@@ -161,12 +163,34 @@ namespace DosyaPortali.Controllers
             file.Description = model.Description;
             file.CategoryId = model.CategoryId;
             file.IsActive = model.IsActive;
+            file.IsPublic = model.IsPublic;
             file.Updated = DateTime.Now;
 
             await _fileRepository.UpdateAsync(file);
             _notify.Success("Dosya bilgileri güncellendi.");
 
             return RedirectToAction("Index");
+        }
+
+        public async Task<ActionResult> Preview(int id)
+        {
+            var file = await _fileRepository.GetByIdAsync(id);
+
+            if (file == null)
+            {
+                return NotFound();
+            }
+
+            var type = PreviewTypes.Get(file.OriginalName);
+            var path = Path.Combine(UploadFolder, file.StoredFileName);
+
+            if (type == null || !System.IO.File.Exists(path))
+            {
+                return NotFound();
+            }
+
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return PhysicalFile(path, type);
         }
 
         public async Task<ActionResult> Download(int id)

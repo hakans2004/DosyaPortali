@@ -14,9 +14,12 @@
                         <thead>
                             <tr>
                                 <th>Başlık</th>
+                                <th>Tür</th>
+                                <th>Görünürlük</th>
                                 <th>Kategori</th>
                                 <th>Dosya Adı</th>
                                 <th>Boyut</th>
+                                <th>İndirme</th>
                                 <th>Yükleyen</th>
                                 <th>Tarih</th>
                                 <th>Durumu</th>
@@ -33,6 +36,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/file-icons.js" asp-append-version="true"></script>
     <script>
         $(document).ready(function () {
             GetList();
@@ -70,10 +74,13 @@
 
                 $.each(data, function (i, item) {
                     rows += "<tr>";
-                    rows += "<td>" + esc(item.title) + "</td>";
+                    rows += "<td>" + fileIcon(item.originalName) + esc(item.title) + "</td>";
+                    rows += "<td>" + esc(fileType(item.originalName)) + "</td>";
+                    rows += "<td>" + visibilityBadge(item.isPublic) + "</td>";
                     rows += "<td>" + esc(item.categoryName) + "</td>";
                     rows += "<td>" + esc(item.originalName) + "</td>";
                     rows += "<td>" + (item.sizeBytes / 1024).toFixed(1) + " KB</td>";
+                    rows += "<td>" + item.downloadCount + "</td>";
                     rows += "<td>" + esc(item.uploadedBy) + "</td>";
                     rows += "<td>" + new Date(item.created).toLocaleString("tr-TR") + "</td>";
 
@@ -84,6 +91,9 @@
                     }
 
                     rows += '<td>';
+                    if (canPreview(item.originalName)) {
+                        rows += '<a class="btn btn-outline-secondary btn-sm mr-1" target="_blank" href="/File/Preview/' + item.id + '">Önizle</a>';
+                    }
                     rows += '<a class="btn btn-outline-success btn-sm mr-1" href="/File/Download/' + item.id + '">İndir</a>';
                     rows += '<a class="btn btn-outline-primary btn-sm mr-1" href="/File/Update/' + item.id + '">Düzenle</a>';
                     rows += '<a class="btn btn-outline-info btn-sm mr-1" href="/File/Access/' + item.id + '">Paylaş</a>';
