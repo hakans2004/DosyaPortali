@@ -1,0 +1,46 @@
+@model FileItem
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Paylaşım Linki";
+    var active = Model.ShareToken != null && Model.ShareExpires > DateTime.Now;
+}
+
+<div class="card col-md-8 mx-auto p-0 shadow-sm">
+    <div class="card-header"><h1 class="h4 mb-0">@Model.Title - Paylaşım Linki</h1></div>
+    <div class="card-body">
+        @if (active)
+        {
+            <div class="input-group mb-2">
+                <input id="link" class="form-control" readonly value="@Url.Action("Download", "Share", new { id = Model.ShareToken }, Context.Request.Scheme)" />
+                <div class="input-group-append">
+                    <button type="button" id="copy" class="btn btn-outline-primary">Kopyala</button>
+                </div>
+            </div>
+            <p class="small">Geçerlilik: @Model.ShareExpires?.ToString("dd.MM.yyyy HH:mm"). Linke sahip olan herkes dosyayı indirebilir.</p>
+        }
+        else
+        {
+            <p>Bu dosya için geçerli bir link yok.</p>
+        }
+
+        <form asp-action="Create" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn btn-primary">Yeni Link Oluştur</button>
+        </form>
+        @if (active)
+        {
+            <form asp-action="Remove" asp-route-id="@Model.Id" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-danger">Linki Kaldır</button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $("#copy").on("click", function () {
+            navigator.clipboard.writeText($("#link").val());
+            $(this).text("Kopyalandı");
+        });
+    </script>
+}

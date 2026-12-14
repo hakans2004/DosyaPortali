@@ -251,6 +251,12 @@ namespace DosyaPortali.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("ShareExpires")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ShareToken")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
 

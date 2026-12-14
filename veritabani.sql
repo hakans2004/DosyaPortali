@@ -215,3 +215,45 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+ALTER TABLE [FileItems] ADD [IsPublic] bit NOT NULL DEFAULT CAST(0 AS bit);
+GO
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261214101017_GorunurlukMig', N'7.0.20');
+GO
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+GO
+
+ALTER TABLE [FileItems] ADD [DownloadCount] int NOT NULL DEFAULT 0;
+GO
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261214102205_IndırmeSayisiMig', N'7.0.20');
+GO
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+GO
+
+ALTER TABLE [FileItems] ADD [ShareExpires] datetime2 NULL;
+GO
+
+ALTER TABLE [FileItems] ADD [ShareToken] nvarchar(max) NULL;
+GO
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261214102714_PaylasimLinkMig', N'7.0.20');
+GO
+
+COMMIT;
+GO
+

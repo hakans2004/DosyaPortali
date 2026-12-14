@@ -26,5 +26,9 @@ namespace DosyaPortali.Models
         public bool IsPublic { get; set; }
 
         public int DownloadCount { get; set; }
+
+        public string? ShareToken { get; set; }
+
+        public DateTime? ShareExpires { get; set; }
     }
 }
