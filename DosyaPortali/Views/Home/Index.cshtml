@@ -15,16 +15,52 @@
     }
 </div>
 
+<h2 class="h4 mb-3">Son Eklenenler</h2>
+<div class="table-responsive bg-white shadow-sm mb-4">
+    <table class="table table-hover mb-0">
+        <thead>
+            <tr><th>Başlık</th><th>Kategori</th><th>Yükleyen</th><th>Tarih</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var file in (List<FileModel>)ViewBag.LatestFiles)
+            {
+                <tr>
+                    <td><span class="file-icon" data-name="@file.OriginalName"></span>@file.Title</td>
+                    <td>@file.CategoryName</td>
+                    <td>@file.UploadedBy</td>
+                    <td>@file.Created.ToString("dd.MM.yyyy")</td>
+                    <td><a asp-controller="MyFile" asp-action="Download" asp-route-id="@file.Id" class="btn btn-outline-success btn-sm">İndir</a></td>
+                </tr>
+            }
+            @if (((List<FileModel>)ViewBag.LatestFiles).Count == 0)
+            {
+                <tr><td colspan="5" class="text-center">Henüz herkese açık dosya yok.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
 <h2 class="h4 mb-3">Kategoriler</h2>
 <div class="row">
     @foreach (var category in Model)
     {
         <div class="col-md-4 mb-4">
-            <div class="card border-left-primary shadow-sm h-100">
-                <div class="card-body">
-                    <i class="fas fa-folder text-primary mr-2"></i>@category.Name
+            <a asp-controller="MyFile" asp-action="Index" asp-route-category="@category.Name" class="text-decoration-none">
+                <div class="card border-left-primary shadow-sm h-100">
+                    <div class="card-body">
+                        <i class="fas fa-folder text-primary mr-2"></i>@category.Name
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
     }
 </div>
+
+@section Scripts {
+    <script src="~/js/file-icons.js" asp-append-version="true"></script>
+    <script>
+        $(".file-icon").each(function () {
+            $(this).html(fileIcon($(this).data("name")));
+        });
+    </script>
+}

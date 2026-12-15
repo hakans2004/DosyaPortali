@@ -4,6 +4,7 @@ using AspNetCoreHero.ToastNotification.Extensions;
 using DosyaPortali.Hubs;
 using DosyaPortali.Models;
 using DosyaPortali.Repositories;
+using DosyaPortali.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,8 @@ builder.Services.AddScoped(typeof(GenericRepository<>));
 builder.Services.AddScoped<CategoryRepository>();
 builder.Services.AddScoped<FileRepository>();
 builder.Services.AddScoped<UserFileRepository>();
+builder.Services.AddScoped<SettingRepository>();
+builder.Services.AddScoped<ActivityService>();
 
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {

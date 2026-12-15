@@ -1,6 +1,8 @@
 using AspNetCoreHero.ToastNotification.Abstractions;
+using AutoMapper;
 using DosyaPortali.Hubs;
 using DosyaPortali.Models;
+using DosyaPortali.Services;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Identity;
@@ -19,8 +21,15 @@ namespace DosyaPortali.Controllers
 
         private readonly IHubContext<GeneralHub> _hub;
 
-        public HomeController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, INotyfService notyf, CategoryRepository categoryRepository, IHubContext<GeneralHub> hub)
+        private readonly ActivityService _activity;
+        private readonly IMapper _mapper;
+        private readonly FileRepository _fileRepository;
+
+        public HomeController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, INotyfService notyf, CategoryRepository categoryRepository, IHubContext<GeneralHub> hub, ActivityService activity, IMapper mapper, FileRepository fileRepository)
         {
+            _activity = activity;
+            _mapper = mapper;
+            _fileRepository = fileRepository;
             _hub = hub;
             _userManager = userManager;
             _signInManager = signInManager;
@@ -31,17 +40,22 @@ namespace DosyaPortali.Controllers
         public async Task<ActionResult> Index()
         {
             var categories = await _categoryRepository.Where(c => c.IsActive).ToListAsync();
+            var latest = await _fileRepository.GetLatestPublicAsync(6);
+            ViewBag.LatestFiles = _mapper.Map<List<FileModel>>(latest);
             return View(categories);
         }
 
-        public ActionResult Login()
+        public ActionResult Login(string? returnUrl)
         {
+            ViewBag.ReturnUrl = returnUrl;
             return View();
         }
 
         [HttpPost]
-        public async Task<ActionResult> Login(LoginModel model)
+        public async Task<ActionResult> Login(LoginModel model, string? returnUrl)
         {
+            ViewBag.ReturnUrl = returnUrl;
+
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -56,6 +70,12 @@ namespace DosyaPortali.Controllers
             }
 
             await _signInManager.SignInAsync(user, model.RememberMe);
+            await _activity.LogAsync(user.Email ?? "-", "Giriş yaptı.");
+
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            {
+                return LocalRedirect(returnUrl);
+            }
 
             if (await _userManager.IsInRoleAsync(user, "Admin"))
             {
@@ -101,6 +121,7 @@ namespace DosyaPortali.Controllers
 
             await _userManager.AddToRoleAsync(user, "User");
             await _hub.Clients.All.SendAsync("onChange", "Yeni üye kaydoldu.");
+            await _activity.LogAsync(model.Email, "Üye olarak kaydoldu.");
             _notyf.Success("Üye kaydı yapılmıştır. Oturum açınız.");
 
             return RedirectToAction("Login");

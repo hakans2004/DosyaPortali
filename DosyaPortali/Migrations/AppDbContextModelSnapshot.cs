@@ -22,6 +22,30 @@ namespace DosyaPortali.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("DosyaPortali.Models.ActivityLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ActivityLogs");
+                });
+
             modelBuilder.Entity("DosyaPortali.Models.AppRole", b =>
                 {
                     b.Property<int>("Id")
@@ -278,6 +302,38 @@ namespace DosyaPortali.Migrations
                     b.HasIndex("CategoryId");
 
                     b.ToTable("FileItems");
+                });
+
+            modelBuilder.Entity("DosyaPortali.Models.SiteSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BlockedExtensions")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("MaxFileSizeMb")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StorageLimitMb")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SiteSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            BlockedExtensions = ".exe,.bat,.cmd,.msi,.ps1,.vbs",
+                            MaxFileSizeMb = 20,
+                            StorageLimitMb = 200
+                        });
                 });
 
             modelBuilder.Entity("DosyaPortali.Models.UserFile", b =>

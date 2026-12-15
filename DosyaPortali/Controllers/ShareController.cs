@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using AspNetCoreHero.ToastNotification.Abstractions;
 using DosyaPortali.Models;
+using DosyaPortali.Services;
 using DosyaPortali.Repositories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,8 +18,11 @@ namespace DosyaPortali.Controllers
 
         private const int LinkDays = 7;
 
-        public ShareController(FileRepository fileRepository, INotyfService notify)
+        private readonly ActivityService _activity;
+
+        public ShareController(FileRepository fileRepository, INotyfService notify, ActivityService activity)
         {
+            _activity = activity;
             _fileRepository = fileRepository;
             _notify = notify;
         }
@@ -50,6 +54,7 @@ namespace DosyaPortali.Controllers
             await _fileRepository.UpdateAsync(file);
 
             _notify.Success("Paylaşım linki oluşturuldu.");
+            await _activity.LogAsync(User.Identity?.Name ?? "-", $"\"{file.Title}\" için paylaşım linki oluşturdu.");
             return RedirectToAction("Index", new { id });
         }
 
@@ -68,6 +73,7 @@ namespace DosyaPortali.Controllers
             await _fileRepository.UpdateAsync(file);
 
             _notify.Success("Paylaşım linki kaldırıldı.");
+            await _activity.LogAsync(User.Identity?.Name ?? "-", $"\"{file.Title}\" paylaşım linkini kaldırdı.");
             return RedirectToAction("Index", new { id });
         }
 

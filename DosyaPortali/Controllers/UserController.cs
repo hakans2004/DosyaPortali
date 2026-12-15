@@ -2,6 +2,7 @@ using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Hubs;
 using DosyaPortali.Models;
+using DosyaPortali.Services;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -23,8 +24,11 @@ namespace DosyaPortali.Controllers
 
         private readonly IHubContext<GeneralHub> _hub;
 
-        public UserController(UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, FileRepository fileRepository, IMapper mapper, INotyfService notyf, IHubContext<GeneralHub> hub)
+        private readonly ActivityService _activity;
+
+        public UserController(UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, FileRepository fileRepository, IMapper mapper, INotyfService notyf, IHubContext<GeneralHub> hub, ActivityService activity)
         {
+            _activity = activity;
             _hub = hub;
             _userManager = userManager;
             _roleManager = roleManager;
@@ -83,6 +87,7 @@ namespace DosyaPortali.Controllers
             await _userManager.AddToRoleAsync(user, "User");
             _notyf.Success("Kullanıcı eklendi.");
             await _hub.Clients.All.SendAsync("onChange", "Kullanıcı eklendi.");
+            await _activity.LogAsync(User.Identity?.Name ?? "-", $"{user.Email} kullanıcısını ekledi.");
 
             return RedirectToAction("Index");
         }
@@ -224,6 +229,7 @@ namespace DosyaPortali.Controllers
 
             await _userManager.DeleteAsync(user);
             await _hub.Clients.All.SendAsync("onChange", "Kullanıcı silindi.");
+            await _activity.LogAsync(User.Identity?.Name ?? "-", $"{user.Email} kullanıcısını sildi.");
             _notyf.Success("Kullanıcı silindi.");
 
             return RedirectToAction("Index");

@@ -1,0 +1,48 @@
+@{
+    ViewData["Title"] = "Etkinlik Günlüğü";
+}
+
+<div class="card">
+    <div class="card-header"><h3>Etkinlik Günlüğü <small class="text-muted">(son 100 kayıt, canlı)</small></h3></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr><th>Tarih</th><th>Kullanıcı</th><th>İşlem</th></tr>
+                </thead>
+                <tbody id="logs"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/signalr.min.js"></script>
+    <script>
+        $(function () {
+            function row(log) {
+                return $("<tr>")
+                    .append($("<td>").text(new Date(log.created).toLocaleString("tr-TR")))
+                    .append($("<td>").text(log.userName))
+                    .append($("<td>").text(log.message));
+            }
+
+            $.get("/Log/List", function (data) {
+                $.each(data, function (i, log) {
+                    $("#logs").append(row(log));
+                });
+            });
+
+            var connection = new signalR.HubConnectionBuilder()
+                .withUrl("/general-hub")
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on("onLog", function (log) {
+                $("#logs").prepend(row(log));
+            });
+
+            connection.start();
+        });
+    </script>
+}

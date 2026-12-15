@@ -18,6 +18,17 @@ namespace DosyaPortali.Repositories
                 .ToListAsync();
         }
 
+        public async Task<List<FileItem>> GetLatestPublicAsync(int count)
+        {
+            return await _dbSet
+                .Include(f => f.Category)
+                .Include(f => f.AppUser)
+                .Where(f => f.IsPublic && f.IsActive)
+                .OrderByDescending(f => f.Created)
+                .Take(count)
+                .ToListAsync();
+        }
+
         public async Task<bool> CanViewAsync(FileItem file, int userId)
         {
             if (file.AppUserId == userId)

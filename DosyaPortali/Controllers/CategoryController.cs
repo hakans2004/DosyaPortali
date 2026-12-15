@@ -2,6 +2,7 @@ using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using DosyaPortali.Hubs;
 using DosyaPortali.Models;
+using DosyaPortali.Services;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -21,8 +22,11 @@ namespace DosyaPortali.Controllers
 
         private readonly IHubContext<GeneralHub> _hub;
 
-        public CategoryController(CategoryRepository categoryRepository, FileRepository fileRepository, IMapper mapper, INotyfService notify, IHubContext<GeneralHub> hub)
+        private readonly ActivityService _activity;
+
+        public CategoryController(CategoryRepository categoryRepository, FileRepository fileRepository, IMapper mapper, INotyfService notify, IHubContext<GeneralHub> hub, ActivityService activity)
         {
+            _activity = activity;
             _hub = hub;
             _categoryRepository = categoryRepository;
             _fileRepository = fileRepository;
@@ -63,6 +67,7 @@ namespace DosyaPortali.Controllers
             category.Updated = DateTime.Now;
             await _categoryRepository.AddAsync(category);
             await _hub.Clients.All.SendAsync("onChange", "Kategori eklendi.");
+            await _activity.LogAsync(User.Identity?.Name ?? "-", "Kategori ekledi.");
             _notify.Success("Kategori eklendi.");
 
             return RedirectToAction("Index");
@@ -139,6 +144,7 @@ namespace DosyaPortali.Controllers
 
             await _categoryRepository.DeleteAsync(model.Id);
             await _hub.Clients.All.SendAsync("onChange", "Kategori silindi.");
+            await _activity.LogAsync(User.Identity?.Name ?? "-", "Kategori sildi.");
             _notify.Success("Kategori silindi.");
 
             return RedirectToAction("Index");

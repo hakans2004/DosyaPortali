@@ -37,6 +37,7 @@
 
 @section Scripts {
     <script src="~/js/file-icons.js" asp-append-version="true"></script>
+    <script src="~/js/confirm-modal.js" asp-append-version="true"></script>
     <script>
         $(document).ready(function () {
             GetList();
@@ -107,23 +108,21 @@
             }
 
             $(document).on("click", ".btnDelete", function () {
-                if (!confirm("Dosya silinsin mi?")) {
-                    return;
-                }
-
                 var id = $(this).attr("data-id");
 
-                $.ajax({
-                    url: "/File/Delete",
-                    method: "Post",
-                    data: { id: id },
-                    success: function (d) {
-                        ShowMessage(d.message, d.status);
-                        GetList();
-                    },
-                    error: function () {
-                        ShowMessage("Silme işlemi başarısız.", false);
-                    }
+                confirmDelete("Dosya silinecektir, onaylıyor musunuz?", function () {
+                    $.ajax({
+                        url: "/File/Delete",
+                        method: "Post",
+                        data: { id: id },
+                        success: function (d) {
+                            ShowMessage(d.message, d.status);
+                            GetList();
+                        },
+                        error: function () {
+                            ShowMessage("Silme işlemi başarısız.", false);
+                        }
+                    });
                 });
             });
         });

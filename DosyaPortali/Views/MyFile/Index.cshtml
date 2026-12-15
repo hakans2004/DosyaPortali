@@ -15,9 +15,24 @@
     </div>
 </div>
 
+<div id="message" class="alert d-none"></div>
+
+<ul class="nav nav-tabs mb-3" id="tabs">
+    <li class="nav-item"><a class="nav-link active" href="#" data-tab="all">Hepsi <span class="badge badge-light bg-light" data-count="all"></span></a></li>
+    <li class="nav-item"><a class="nav-link" href="#" data-tab="mine">Benim <span class="badge badge-light bg-light" data-count="mine"></span></a></li>
+    <li class="nav-item"><a class="nav-link" href="#" data-tab="shared">Benimle paylaşılan <span class="badge badge-light bg-light" data-count="shared"></span></a></li>
+    <li class="nav-item"><a class="nav-link" href="#" data-tab="public">Herkese açık <span class="badge badge-light bg-light" data-count="public"></span></a></li>
+</ul>
+
 <div class="form-row">
     <div class="col-md-8 mb-3"><input id="search" class="form-control" placeholder="Başlığa göre ara" /></div>
-    <div class="col-md-4 mb-3"><select id="category" class="form-control"><option value="">Tüm kategoriler</option></select></div>
+    <div class="col-md-4 mb-3"><select id="category" class="form-control">
+            <option value="">Tüm kategoriler</option>
+            @foreach (var name in ViewBag.CategoryNames)
+            {
+                <option value="@name">@name</option>
+            }
+        </select></div>
 </div>
 
 <div class="table-responsive bg-white shadow-sm">
@@ -31,9 +46,23 @@
 
 @section Scripts {
     <script src="~/js/file-icons.js" asp-append-version="true"></script>
+    <script src="~/js/confirm-modal.js" asp-append-version="true"></script>
     <script>
         $(function () {
             var files = [];
+            var tab = "all";
+
+            function inTab(f, name) {
+                if (name === "mine") return f.isOwner;
+                if (name === "shared") return !f.isOwner && !f.isPublic;
+                if (name === "public") return !f.isOwner && f.isPublic;
+                return true;
+            }
+
+            function showMessage(text, status) {
+                $("#message").attr("class", "alert " + (status ? "alert-success" : "alert-danger")).text(text);
+                setTimeout(function () { $("#message").attr("class", "alert d-none"); }, 4000);
+            }
 
             function esc(text) {
                 return $("<div>").text(text || "").html();
@@ -55,13 +84,10 @@
                 loadStorage();
                 $.get("/MyFile/List", function (data) {
                     files = data;
-                    var selected = $("#category").val();
-                    $("#category option:gt(0)").remove();
-                    $.each([...new Set(data.map(f => f.categoryName))], function (i, name) {
-                        $("#category").append($("<option>").val(name).text(name));
+                    $("[data-count]").each(function () {
+                        var name = $(this).data("count");
+                        $(this).text(files.filter(f => inTab(f, name)).length);
                     });
-                    $("#category").val(selected);
-                    if ($("#category").val() === null) $("#category").val("");
                     show();
                 });
             }
@@ -72,6 +98,7 @@
                 var rows = "";
 
                 $.each(files, function (i, f) {
+                    if (!inTab(f, tab)) return;
                     if (!f.title.toLocaleLowerCase("tr").includes(text)) return;
                     if (category && f.categoryName !== category) return;
 
@@ -96,17 +123,33 @@
                 $("#rows").html(rows || '<tr><td colspan="7" class="text-center">Dosya bulunamadı.</td></tr>');
             }
 
+            $("#tabs a").on("click", function (e) {
+                e.preventDefault();
+                tab = $(this).data("tab");
+                $("#tabs a").removeClass("active");
+                $(this).addClass("active");
+                show();
+            });
+
             $("#search").on("input", show);
             $("#category").on("change", show);
 
             $(document).on("click", ".btnDelete", function () {
-                if (!confirm("Dosya silinsin mi?")) return;
+                var id = $(this).data("id");
 
-                $.post("/MyFile/Delete", { id: $(this).data("id") }, function (result) {
-                    alert(result.message);
-                    load();
+                confirmDelete("Dosya silinecektir, onaylıyor musunuz?", function () {
+                    $.post("/MyFile/Delete", { id: id }, function (result) {
+                        showMessage(result.message, result.status);
+                        load();
+                    });
                 });
             });
+
+            var requested = new URLSearchParams(location.search).get("category");
+
+            if (requested) {
+                $("#category").val(requested);
+            }
 
             load();
         });

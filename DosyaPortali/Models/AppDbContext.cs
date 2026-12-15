@@ -14,6 +14,8 @@ namespace DosyaPortali.Models
         public DbSet<FileItem> FileItems => Set<FileItem>();
 
         public DbSet<UserFile> UserFiles => Set<UserFile>();
+        public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
+        public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -34,6 +36,10 @@ namespace DosyaPortali.Models
             modelBuilder.Entity<UserFile>()
                 .HasIndex(u => new { u.FileItemId, u.AppUserId })
                 .IsUnique();
+
+            modelBuilder.Entity<SiteSetting>().HasData(
+                new SiteSetting { Id = 1, StorageLimitMb = 200, MaxFileSizeMb = 20, BlockedExtensions = ".exe,.bat,.cmd,.msi,.ps1,.vbs" }
+            );
 
             modelBuilder.Entity<AppRole>().HasData(
                 new AppRole { Id = 1, Name = "Admin", NormalizedName = "ADMIN", ConcurrencyStamp = "rol-admin" },

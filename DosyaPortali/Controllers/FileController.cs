@@ -4,6 +4,7 @@ using AutoMapper;
 using DosyaPortali.Helpers;
 using DosyaPortali.Hubs;
 using DosyaPortali.Models;
+using DosyaPortali.Services;
 using DosyaPortali.Repositories;
 using DosyaPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -25,13 +26,16 @@ namespace DosyaPortali.Controllers
         private readonly UserFileRepository _userFileRepository;
         private readonly UserManager<AppUser> _userManager;
 
-        private static readonly string[] BlockedExtensions = { ".exe", ".bat", ".cmd", ".msi", ".ps1", ".vbs" };
-        private const long MaxFileSize = 20 * 1024 * 1024;
 
         private readonly IHubContext<GeneralHub> _hub;
 
-        public FileController(FileRepository fileRepository, CategoryRepository categoryRepository, IMapper mapper, INotyfService notify, UserFileRepository userFileRepository, UserManager<AppUser> userManager, IHubContext<GeneralHub> hub)
+        private readonly ActivityService _activity;
+        private readonly SettingRepository _settingRepository;
+
+        public FileController(FileRepository fileRepository, CategoryRepository categoryRepository, IMapper mapper, INotyfService notify, UserFileRepository userFileRepository, UserManager<AppUser> userManager, IHubContext<GeneralHub> hub, ActivityService activity, SettingRepository settingRepository)
         {
+            _activity = activity;
+            _settingRepository = settingRepository;
             _hub = hub;
             _fileRepository = fileRepository;
             _categoryRepository = categoryRepository;
@@ -58,6 +62,23 @@ namespace DosyaPortali.Controllers
             return Json(fileModels);
         }
 
+        private bool IsAjax
+        {
+            get { return Request.Headers["X-Requested-With"] == "XMLHttpRequest"; }
+        }
+
+        private async Task<ActionResult> AddFailedAsync(FileModel model)
+        {
+            if (IsAjax)
+            {
+                var message = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+                return Json(new { status = false, message });
+            }
+
+            await FillCategoriesAsync();
+            return View(model);
+        }
+
         public async Task<ActionResult> Add()
         {
             await FillCategoriesAsync();
@@ -67,6 +88,8 @@ namespace DosyaPortali.Controllers
         [HttpPost]
         public async Task<ActionResult> Add(FileModel model)
         {
+            var setting = await _settingRepository.GetAsync();
+
             if (model.UploadFile == null)
             {
                 ModelState.AddModelError("UploadFile", "Bir dosya seçiniz!");
@@ -74,25 +97,22 @@ namespace DosyaPortali.Controllers
 
             if (!ModelState.IsValid)
             {
-                await FillCategoriesAsync();
-                return View(model);
+                return await AddFailedAsync(model);
             }
 
             var file = model.UploadFile!;
             var extension = Path.GetExtension(file.FileName).ToLower();
 
-            if (BlockedExtensions.Contains(extension))
+            if (setting.IsBlocked(extension))
             {
-                _notify.Error("Bu dosya türüne izin verilmiyor!");
-                await FillCategoriesAsync();
-                return View(model);
+                ModelState.AddModelError("UploadFile", "Bu dosya türüne izin verilmiyor!");
+                return await AddFailedAsync(model);
             }
 
-            if (file.Length > MaxFileSize)
+            if (file.Length > setting.MaxFileBytes)
             {
-                _notify.Error("Dosya en fazla 20 MB olabilir!");
-                await FillCategoriesAsync();
-                return View(model);
+                ModelState.AddModelError("UploadFile", $"Dosya en fazla {setting.MaxFileSizeMb} MB olabilir!");
+                return await AddFailedAsync(model);
             }
 
             Directory.CreateDirectory(UploadFolder);
@@ -123,7 +143,13 @@ namespace DosyaPortali.Controllers
 
             await _fileRepository.AddAsync(item);
             await _hub.Clients.All.SendAsync("onChange", "Yeni dosya yüklendi.");
+            await _activity.LogAsync(User.Identity?.Name ?? "-", $"\"{item.Title}\" dosyasını yükledi.");
             _notify.Success("Dosya yüklendi.");
+
+            if (IsAjax)
+            {
+                return Json(new { status = true, redirect = Url.Action("Index") });
+            }
 
             return RedirectToAction("Index");
         }
@@ -234,6 +260,7 @@ namespace DosyaPortali.Controllers
 
             await _fileRepository.DeleteAsync(id);
             await _hub.Clients.All.SendAsync("onChange", "Dosya silindi.");
+            await _activity.LogAsync(User.Identity?.Name ?? "-", $"\"{file.Title}\" dosyasını sildi.");
 
             result.Status = true;
             result.Message = "Dosya silindi.";
